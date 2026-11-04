@@ -16,7 +16,7 @@
   align-items: start;
 }
 .stage-col { grid-area: stage; min-width: 0; }
-.panel { grid-area: panel; min-width: 0; position: sticky; top: 12px; }
+.panel { grid-area: panel; min-width: 0; }
 .play { grid-area: play; min-width: 0; }
 
 .label { font-size: 13px; font-weight: 500; color: var(--ink); }
@@ -373,7 +373,6 @@
 }
 @media (max-width: 960px) {
   .studio { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stage' 'panel' 'play'; padding: 4px 16px 12px; row-gap: 20px; }
-  .panel { position: static; }
   .stage { height: clamp(300px, 46dvh, 480px); }
   .preview { width: min(62%, 360px); }
   .pane { min-height: 0; }

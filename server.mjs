@@ -191,6 +191,13 @@ const partial = (name) => fs.readFileSync(path.join(ROOT, 'studio', 'partials', 
 function useBuild(html) {
   if (!manifest) return html;
   const preload = new Set();
+  // CSS is small (about 5 kB compressed): inline it so first paint needs no extra round trip.
+  html = html.replace(/<link rel="stylesheet" href="\/(shell\.css|style\.css)" \/>/g, (all, name) => {
+    const entry = manifest[name];
+    if (!entry) return all;
+    const css = fs.readFileSync(path.join(BUILD, 'assets', path.basename(entry.file)), 'utf8');
+    return `<style>${css}</style>`;
+  });
   html = html.replace(/(src|href)="\/(app\.js|shell\.js|page\.js|shell\.css|style\.css)"/g, (all, attr, name) => {
     const entry = manifest[name];
     if (!entry) return all;
