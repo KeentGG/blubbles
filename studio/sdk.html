@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<!--#head-->
+<title>Blubbles SDK: clay blub avatars for your app</title>
+<meta name="description" content="createBlub mounts a live clay avatar in any element. Zero dependencies." />
+</head>
+<body data-page="sdk">
+<!--#header-->
+<!--/header-->
+<main class="page">
+  <div>
+    <h1>Put a blub in your app.</h1>
+    <p class="lede">One function, zero dependencies. It breathes, blinks, follows the cursor and takes commands from your UI, a websocket or an LLM tool call.</p>
+    <pre class="code">npm install blubbles</pre>
+    <pre class="code">import { createBlub } from 'blubbles';
+
+const blub = createBlub('#avatar', { shape: 'cloud', face: 'happy', color: 'blue' });
+await blub.play('wink');
+blub.status('thinking');</pre>
+    <span class="soon">Interactive playground coming next</span>
+  </div>
+  <div class="page-art" id="art" data-shape="cloud" data-face="happy" data-color="blue"></div>
+</main>
+<!--#footer-->
+<script type="module" src="/page.js"></script>
+</body>
+</html>

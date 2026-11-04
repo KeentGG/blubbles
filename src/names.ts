@@ -98,18 +98,19 @@ export const FACE_LABEL: Record<string, string> = {
   sleepy: 'Sleepy',
 };
 
+/** Studio move labels. They use the SDK's public names (hatch, not egg). */
 export const MOVE_LABEL: Record<string, string> = {
   idle: 'Idle',
   thinking: 'Thinking',
   wink: 'Wink',
-  wide: 'Wide',
+  wide: 'Listening',
   alert: 'Alert',
   notify: 'Notify',
   exclaim: 'Exclaim',
-  sleep: 'Sleep',
-  egg: 'Egg',
-  hexagon: 'Hexagon',
-  play: 'Play',
+  sleep: 'Sleeping',
+  egg: 'Hatch',
+  hexagon: 'Crystallize',
+  play: 'Celebrate',
   orbit: 'Orbit',
   swirl: 'Swirl',
   burst: 'Burst',

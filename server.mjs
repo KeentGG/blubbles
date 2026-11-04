@@ -168,12 +168,33 @@ function serveFile(res, file, downloadName) {
   fs.createReadStream(file).pipe(res);
 }
 
+
+// Pages share one header, footer and <head> through tiny includes, so the three
+// products stay in step without a build step or a framework.
+const PAGES = {
+  '/': 'index.html', '/index.html': 'index.html',
+  '/sdk': 'sdk.html', '/sdk/': 'sdk.html',
+  '/api': 'api.html', '/api/': 'api.html',
+};
+const STATIC = new Set(['/app.js', '/style.css', '/shell.css', '/shell.js', '/page.js']);
+const partial = (name) => fs.readFileSync(path.join(ROOT, 'studio', 'partials', `${name}.html`), 'utf8');
+function renderPage(name) {
+  const html = fs.readFileSync(path.join(ROOT, 'studio', name), 'utf8');
+  return html
+    .replace('<!--#head-->', () => partial('head'))
+    .replace(/<!--#header-->([\s\S]*?)<!--\/header-->/, (_, actions) => partial('header').replace('{{actions}}', actions.trim()))
+    .replace('<!--#footer-->', () => partial('footer'));
+}
+function servePage(res, name) {
+  send(res, 200, renderPage(name), { 'Content-Type': MIME['.html'] });
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const p = decodeURIComponent(url.pathname);
 
   try {
-    if (p.startsWith('/api/')) {
+    if (p.startsWith('/api/') && p !== '/api/') {
       if (p === '/api/export' && req.method === 'POST') return handleExport(req, res);
       if (p === '/api/health') return sendJSON(res, 200, { ok: true });
       const m = p.match(/^\/api\/jobs\/([\w-]+)(\/file)?$/);
@@ -200,10 +221,11 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJSON(res, 405, { error: 'Method not allowed' });
 
+    const page = PAGES[p];
+    if (page) return servePage(res, page);
+
     let file;
-    if (p === '/' || p === '/index.html') file = path.join(ROOT, 'studio', 'index.html');
-    else if (p === '/app.js') file = path.join(ROOT, 'studio', 'app.js');
-    else if (p === '/style.css') file = path.join(ROOT, 'studio', 'style.css');
+    if (STATIC.has(p)) file = path.join(ROOT, 'studio', p.slice(1));
     else if (p.startsWith('/fonts/')) file = path.join(ROOT, 'studio', 'fonts', path.basename(p));
     else if (p === '/catalog.mjs') file = path.join(ROOT, p.slice(1));
     else if (p.startsWith('/dist/') && p.endsWith('.js')) {

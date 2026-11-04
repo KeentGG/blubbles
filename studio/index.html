@@ -1,45 +1,20 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Blubbles Studio: animated clay bot avatars</title>
-<meta name="description" content="Make a clay bot, give it a face, and export it as an animated avatar in WebP, APNG or GIF." />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23121613'/%3E%3Ccircle cx='39' cy='48' r='5' fill='%23f7f8f5'/%3E%3Ccircle cx='61' cy='48' r='5' fill='%23f7f8f5'/%3E%3C/svg%3E" />
-<script>
-  (function () {
-    try {
-      var t = localStorage.getItem('blubbles.theme');
-      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = t;
-    } catch (e) {}
-  })();
-</script>
-<link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+<!--#head-->
+<title>Blubbles Studio: animated clay blub avatars</title>
+<meta name="description" content="Make a clay blub, give it a face, and export it as an animated avatar in WebP, APNG, GIF or MP4." />
 <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
-<noscript><p class="noscript">This studio needs JavaScript to draw the bot.</p></noscript>
+<body data-page="studio">
+<noscript><p class="noscript">This studio needs JavaScript to draw the blub.</p></noscript>
 <a class="skip" href="#panel">Skip to controls</a>
 
-<header class="topbar">
-  <a class="brand" href="/" aria-label="Blubbles Studio home">
-    <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
-    <span class="brand-word">blubbles</span>
-    <span class="brand-tag">studio</span>
-  </a>
-  <div class="topbar-actions">
-    <span class="link-state" id="link-state" aria-live="polite">Link saves your bot</span>
+<!--#header-->
+    <span class="link-state" id="link-state" aria-live="polite">Link saves your blub</span>
     <button type="button" class="text-btn" id="copy-link">Copy link</button>
     <button type="button" class="text-btn" id="about-open">About</button>
-    <button type="button" class="theme-btn" id="theme-toggle" aria-label="Switch to dark theme">
-      <span class="theme-dot" aria-hidden="true"></span>
-      <span id="theme-label">Dark</span>
-    </button>
-  </div>
-</header>
+<!--/header-->
 
 <main class="shell">
   <section class="stage-col" aria-label="Live preview">
@@ -110,13 +85,13 @@
   <aside class="panel" id="panel">
     <div class="panel-head">
       <div>
-        <h1>Make a bot.</h1>
+        <h1>Make a blub.</h1>
         <p class="lede">Pick a body, a face and a colour. It breathes, blinks and follows your cursor.</p>
       </div>
       <button type="button" class="surprise" id="surprise">Surprise me</button>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="Bot parts">
+    <div class="tabs" role="tablist" aria-label="Blub parts">
       <button type="button" role="tab" class="tab is-active" id="tab-shape" aria-selected="true" aria-controls="pane-shape" data-pane="shape">Shape <span class="count">8</span></button>
       <button type="button" role="tab" class="tab" id="tab-face" aria-selected="false" aria-controls="pane-face" data-pane="face" tabindex="-1">Face <span class="count">16</span></button>
       <button type="button" role="tab" class="tab" id="tab-color" aria-selected="false" aria-controls="pane-color" data-pane="color" tabindex="-1">Colour <span class="count">12</span></button>
@@ -249,17 +224,14 @@
   </aside>
 </main>
 
-<footer class="footer">
-  <p>Built on a small deterministic renderer. Renders on your machine.</p>
-  <p class="mono">runs locally</p>
-</footer>
+<!--#footer-->
 
 <dialog id="about" class="about" aria-labelledby="about-title">
   <div class="about-head">
     <h2 id="about-title">About this studio</h2>
     <button type="button" class="text-btn" id="about-close">Close</button>
   </div>
-  <p>The bot in the middle is drawn by a small deterministic engine: a 64-point silhouette, a projected pair of eyes, and a set of idle motions layered on top. The same code draws the preview, the stills and every exported frame.</p>
+  <p>The blub in the middle is drawn by a small deterministic engine: a 64-point silhouette, a projected pair of eyes, and a set of idle motions layered on top. The same code draws the preview, the stills and every exported frame.</p>
   <h3>Taking it with you</h3>
   <p><strong>WebP</strong> is the best all rounder: soft edges, transparent background, small file. <strong>APNG</strong> is lossless but heavier. <strong>GIF</strong> works almost everywhere odd, but only has one transparent colour, so edges are harder and 512 px gets heavy. <strong>MP4</strong> has no alpha, so it renders on Ink or Paper.</p>
   <p>Stills use the current frame and the export backdrop you picked. Animated exports always render the idle loop, starting at a phase chosen to land between blinks.</p>

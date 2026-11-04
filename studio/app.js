@@ -25,8 +25,8 @@ const INK_BG = INK;
 const STAGE_HEX = { paper: '#f5f6f2', ink: '#0b0e0c' };
 
 const el = {
-  brand: $('brand-mark'), linkState: $('link-state'), copyLink: $('copy-link'),
-  aboutOpen: $('about-open'), theme: $('theme-toggle'), themeLabel: $('theme-label'),
+  linkState: $('link-state'), copyLink: $('copy-link'),
+  aboutOpen: $('about-open'),
   stage: $('stage'), follow: $('follow-toggle'), play: $('play-toggle'), bg: $('bg-toggle'),
   preview: $('preview'), caption: $('caption'), captionNote: $('caption-note'), moves: $('moves'),
   wearGrid: $('wear-grid'), wearRows: $('wear-rows'), wearUnify: $('wear-unify'), wearUnifyInput: $('wear-unify-input'), wearUnifyLabel: $('wear-unify-label'), wearEmpty: $('wear-empty'), surprise: $('surprise'), shapeGrid: $('shape-grid'), faceGrid: $('face-grid'), swatchGrid: $('swatch-grid'),
@@ -283,7 +283,7 @@ function syncURL() {
   urlTimer = setTimeout(() => {
     const url = `${location.pathname}${configQuery(state)}`;
     history.replaceState(null, '', url);
-    el.linkState.textContent = 'Link saves your bot';
+    el.linkState.textContent = 'Link saves your blub';
     el.linkState.classList.add('is-flash');
     setTimeout(() => el.linkState.classList.remove('is-flash'), 700);
   }, 120);
@@ -519,31 +519,7 @@ tabs.forEach((tab) => {
   });
 });
 
-/* theme */
-function drawLogo() {
-  const css = getComputedStyle(document.documentElement);
-  const ink = css.getPropertyValue('--ink').trim() || '#121613';
-  const surface = css.getPropertyValue('--surface').trim() || '#f8f9f6';
-  const b = new BlubEngine(100, 'idle', SHAPE_BY_ID.get('circle').radii, EXPRESSION_BY_ID.get('happy'));
-  b.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 1 }, 0);
-  const s = b.sample(2.18);
-  el.brand.innerHTML = renderSVG(s, {
-    color: ink, size: 64, crop: 124, scale: 158, paper: surface, clay: true, uid: 'logo', background: null,
-  });
-}
-function setTheme(mode) {
-  document.documentElement.dataset.theme = mode;
-  store.set('blubbles.theme', mode);
-  el.themeLabel.textContent = mode === 'dark' ? 'Light' : 'Dark';
-  el.theme.setAttribute('aria-label', mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-  drawLogo();
-}
-const savedTheme = store.get('blubbles.theme');
-const prefersDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
-setTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
-el.theme.addEventListener('click', () => {
-  setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-});
+/* theme and logo live in shell.js */
 
 /* copy link */
 el.copyLink.addEventListener('click', async () => {
@@ -553,7 +529,7 @@ el.copyLink.addEventListener('click', async () => {
     await navigator.clipboard.writeText(url);
     toast('Link copied');
     el.linkState.textContent = 'Copied';
-    setTimeout(() => { el.linkState.textContent = 'Link saves your bot'; }, 2000);
+    setTimeout(() => { el.linkState.textContent = 'Link saves your blub'; }, 2000);
   } catch {
     toast('Could not access the clipboard');
   }
@@ -1025,6 +1001,5 @@ syncCaption();
 syncExport();
 setTab(state.tab);
 refreshThumbs();
-setTheme(document.documentElement.dataset.theme);
 buildMoments();
 buildBell();
