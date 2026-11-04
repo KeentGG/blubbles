@@ -84,6 +84,7 @@ function createEngine() {
 }
 
 const initialPaper = stagePaper();
+el.preview.replaceChildren(); // drop the server-drawn first frame
 const stageBlub = createBlub(el.preview, {
   shape: state.shape,
   face: state.face,

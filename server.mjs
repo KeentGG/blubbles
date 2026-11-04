@@ -1,9 +1,11 @@
-import { parseWear } from './catalog.mjs';
+import { parseWear, parseConfig, wearColors } from './catalog.mjs';
+import { renderBlubSVG } from './dist/engine-entry.js';
 // Tiny static server + async export API for Blubbles Studio.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { exportAnimation, FORMATS } from './export.mjs';
 import { shapeId, faceId, colorId } from './dist/resolve.js';
@@ -159,10 +161,10 @@ async function handleExport(req, res) {
   }, 30 * 60 * 1000).unref();
 }
 
-function serveFile(res, file, downloadName) {
+function serveFile(res, file, downloadName, cache = 'no-store') {
   if (!file || !fs.existsSync(file)) return sendJSON(res, 404, { error: 'Not found' });
   const ext = path.extname(file).toLowerCase();
-  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache };
   if (downloadName) headers['Content-Disposition'] = `attachment; filename="${downloadName}"`;
   res.writeHead(200, headers);
   fs.createReadStream(file).pipe(res);
@@ -176,17 +178,86 @@ const PAGES = {
   '/sdk': 'sdk.html', '/sdk/': 'sdk.html',
   '/api': 'api.html', '/api/': 'api.html',
 };
-const STATIC = new Set(['/app.js', '/style.css', '/shell.css', '/shell.js', '/page.js']);
+const STATIC = new Set(['/app.js', '/style.css', '/shell.css', '/shell.js', '/themes.css', '/page.js']);
+
+// `npm run build` writes hashed, minified bundles and a manifest (scripts/build-studio.mjs).
+// With it, pages point at those and everything but the HTML is cached forever.
+// Without it (a raw checkout), the studio is served file by file as before.
+const BUILD = path.join(ROOT, '.work', 'studio-build');
+let manifest = null;
+try { manifest = JSON.parse(fs.readFileSync(path.join(BUILD, 'manifest.json'), 'utf8')); } catch {}
+
 const partial = (name) => fs.readFileSync(path.join(ROOT, 'studio', 'partials', `${name}.html`), 'utf8');
+function useBuild(html) {
+  if (!manifest) return html;
+  const preload = new Set();
+  html = html.replace(/(src|href)="\/(app\.js|shell\.js|page\.js|shell\.css|style\.css)"/g, (all, attr, name) => {
+    const entry = manifest[name];
+    if (!entry) return all;
+    for (const i of entry.imports) preload.add(i);
+    if (name.endsWith('.js')) preload.add(entry.file);
+    return `${attr}="${entry.file}"`;
+  });
+  const links = [...preload].map((href) => `<link rel="modulepreload" href="${href}" />`).join('\n');
+  return html.replace('</head>', `${links}\n</head>`);
+}
 function renderPage(name) {
   const html = fs.readFileSync(path.join(ROOT, 'studio', name), 'utf8');
-  return html
+  return useBuild(html
     .replace('<!--#head-->', () => partial('head'))
     .replace(/<!--#header-->([\s\S]*?)<!--\/header-->/, (_, actions) => partial('header').replace('{{actions}}', actions.trim()))
-    .replace('<!--#footer-->', () => partial('footer'));
+    .replace('<!--#footer-->', () => partial('footer')));
 }
-function servePage(res, name) {
-  send(res, 200, renderPage(name), { 'Content-Type': MIME['.html'] });
+
+const pageCache = new Map();
+// The studio's first frame, drawn here from the URL so the blub is on screen with the
+// HTML; app.js replaces it with the live one. Same engine, same frame as t = 0.
+function stageSVG(search) {
+  try {
+    const cfg = parseConfig(search);
+    return renderBlubSVG({
+      shape: cfg.shape, face: cfg.face, color: cfg.color, finish: cfg.finish,
+      accessories: wearColors(cfg), size: 640, paper: '#f5f6f2', eye: '#f5f6f2', uid: 'ssr',
+    }).replace('<svg', '<svg style="width:100%;height:auto" aria-hidden="true"');
+  } catch { return ''; }
+}
+function pageBody(name, search = '') {
+  const key = `${name}${search}`;
+  if (manifest && pageCache.has(key)) return pageCache.get(key);
+  let html = renderPage(name);
+  if (name === 'index.html') html = html.replace('<div class="preview" id="preview" aria-hidden="true"></div>', () => `<div class="preview" id="preview" aria-hidden="true">${stageSVG(search)}</div>`);
+  const body = Buffer.from(html);
+  const page = {
+    body,
+    br: zlib.brotliCompressSync(body),
+    gz: zlib.gzipSync(body),
+    etag: `"${crypto.createHash('sha1').update(body).digest('base64url')}"`,
+  };
+  if (manifest && (!search || pageCache.size < 200)) pageCache.set(key, page);
+  return page;
+}
+const accepts = (req, enc) => (req.headers['accept-encoding'] || '').split(',').some((e) => e.trim().split(';')[0] === enc);
+function servePage(req, res, name, search) {
+  const page = pageBody(name, search);
+  const headers = { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache', ETag: page.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === page.etag) return send(res, 304, undefined, headers);
+  if (accepts(req, 'br')) return send(res, 200, page.br, { ...headers, 'Content-Encoding': 'br' });
+  if (accepts(req, 'gzip')) return send(res, 200, page.gz, { ...headers, 'Content-Encoding': 'gzip' });
+  return send(res, 200, page.body, headers);
+}
+function serveAsset(req, res, name) {
+  const file = path.join(BUILD, 'assets', path.basename(name));
+  if (!manifest || !fs.existsSync(file)) return sendJSON(res, 404, { error: 'Not found' });
+  const headers = {
+    'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    Vary: 'Accept-Encoding',
+  };
+  let body = file;
+  if (accepts(req, 'br') && fs.existsSync(`${file}.br`)) { body = `${file}.br`; headers['Content-Encoding'] = 'br'; }
+  else if (accepts(req, 'gzip') && fs.existsSync(`${file}.gz`)) { body = `${file}.gz`; headers['Content-Encoding'] = 'gzip'; }
+  res.writeHead(200, headers);
+  fs.createReadStream(body).pipe(res);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -222,11 +293,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJSON(res, 405, { error: 'Method not allowed' });
 
     const page = PAGES[p];
-    if (page) return servePage(res, page);
+    if (page) return servePage(req, res, page, url.search);
+    if (p.startsWith('/assets/')) return serveAsset(req, res, p.slice(8));
 
     let file;
     if (STATIC.has(p)) file = path.join(ROOT, 'studio', p.slice(1));
-    else if (p.startsWith('/fonts/')) file = path.join(ROOT, 'studio', 'fonts', path.basename(p));
+    else if (p.startsWith('/fonts/')) {
+      return serveFile(res, path.join(ROOT, 'studio', 'fonts', path.basename(p)), null, 'public, max-age=604800');
+    }
     else if (p === '/catalog.mjs') file = path.join(ROOT, p.slice(1));
     else if (p.startsWith('/dist/') && p.endsWith('.js')) {
       const candidate = path.resolve(ROOT, p.slice(1));

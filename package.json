@@ -23,7 +23,7 @@
     }
   },
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json",
+    "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.json && node scripts/build-studio.mjs",
     "start": "npm run build && node server.mjs",
     "avatar": "node make-avatar.mjs",
     "snapshot": "node scripts/snapshot.mjs",
@@ -48,11 +48,11 @@
   "engines": {
     "node": ">=20"
   },
-  "dependencies": {},
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "esbuild": "^0.28.2",
     "playwright-core": "^1.64.1",
-    "typescript": "^5.9.3",
-    "@resvg/resvg-js": "^2.6.2"
+    "typescript": "^5.9.3"
   },
   "sideEffects": false
 }

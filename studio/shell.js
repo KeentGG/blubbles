@@ -42,3 +42,18 @@ btn?.addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 setTheme(document.documentElement.dataset.theme || 'light');
+
+// Route preloading where Speculation Rules are missing: fetch the page on intent.
+if (!HTMLScriptElement.supports?.('speculationrules')) {
+  const warmed = new Set();
+  const warm = (e) => {
+    const a = e.target.closest?.('a[href^="/"]');
+    if (!a || warmed.has(a.pathname) || a.pathname === location.pathname) return;
+    warmed.add(a.pathname);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = a.pathname;
+    document.head.append(link);
+  };
+  for (const type of ['pointerover', 'touchstart', 'focusin']) document.addEventListener(type, warm, { passive: true });
+}
