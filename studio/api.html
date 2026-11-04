@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dose">
+<html lang="en" data-theme="folio">
 <head>
 <!--#head-->
 <title>Blubbles API: seeded avatars by URL</title>
@@ -8,14 +8,14 @@
 <body data-page="api">
 <!--#header-->
 <!--/header-->
-<main class="page">
-  <div>
+<main class="page frame">
+  <div class="cell page-copy">
     <h1>One seed, one blub, forever.</h1>
     <p class="lede">Give any user ID a blub avatar from a URL. The same seed always draws the same blub, as SVG, PNG or JSON. You choose which parts get randomized.</p>
-    <div class="snippet"><pre class="code">&lt;img src="https://…/v1/avatar/user-8f3a.svg" alt=""&gt;</pre><button type="button" class="btn copy" data-copy>Copy</button></div>
+    <div class="snippet"><div class="snippet-head"><span>HTML</span><button type="button" class="btn copy" data-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div><pre class="code">&lt;img src="https://…/v1/avatar/user-8f3a.svg" alt=""&gt;</pre></div>
     <span class="soon">Not live yet</span>
   </div>
-  <div class="page-art" id="art" data-shape="pebble" data-face="curious" data-color="amber"></div>
+  <div class="cell page-art-cell"><div class="page-art" id="art" data-shape="pebble" data-face="curious" data-color="amber"></div></div>
 </main>
 <!--#footer-->
 <script type="module" src="/page.js"></script>

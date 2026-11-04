@@ -46,8 +46,8 @@ const el = {
 
 const state = {
   ...parseConfig(location.search),
-  // Console is the dark theme, so its stage starts on ink unless a backdrop was picked.
-  bg: store.get('blubbles.bg') || (document.documentElement.dataset.theme === 'console' ? 'ink' : 'paper'),
+  // Terminal is the dark theme, so its stage starts on ink unless a backdrop was picked.
+  bg: store.get('blubbles.bg') || (document.documentElement.dataset.theme === 'terminal' ? 'ink' : 'paper'),
   follow: true,
   playing: !reduceMotion,
   move: null,
@@ -64,7 +64,9 @@ const state = {
 const bodyColor = () => (isHex(state.color) ? state.color.toLowerCase() : colorHex(state.color));
 const colorTitle = () => (isHex(state.color) ? 'Custom' : COLOR_LABEL[state.color] ?? 'Colour');
 const colorSlug = () => (isHex(state.color) ? 'custom' : state.color);
-const stagePaper = () => (state.bg === 'paper' ? STAGE_HEX.paper : state.bg === 'ink' ? STAGE_HEX.ink : null);
+// The blub's eyes are the same on every backdrop and in every theme: the light paper the
+// studio has always drawn them in. Only the stage behind it changes.
+const stagePaper = () => STAGE_HEX.paper;
 
 /* live stage: one createBlub owns the clock and the SVG */
 const wearList = () => wearColors(state);
@@ -262,7 +264,7 @@ function syncFinish() {
 
 function syncBg() {
   el.stage.dataset.bg = state.bg;
-  el.bg.textContent = state.bg === 'paper' ? 'Paper' : state.bg === 'ink' ? 'Ink' : 'Checker';
+  el.bg.querySelector('span').textContent = state.bg === 'paper' ? 'Paper' : state.bg === 'ink' ? 'Ink' : 'Checker';
 }
 
 function syncFollow() {
@@ -274,7 +276,8 @@ function syncFollow() {
 }
 
 function syncPlay() {
-  el.play.textContent = state.playing ? 'Pause' : 'Play';
+  el.play.querySelector('span').textContent = state.playing ? 'Pause' : 'Play';
+  el.play.querySelector('use').setAttribute('href', state.playing ? '#i-pause' : '#i-play');
   el.play.classList.toggle('is-on', !state.playing);
 }
 
@@ -1008,3 +1011,26 @@ setTab(state.tab);
 refreshThumbs();
 buildMoments();
 buildBell();
+
+/* keyboard: the shortcuts shown on the buttons. Never while typing or with a modifier. */
+const KEYS = {
+  d: () => el.exportBtn.click(),
+  s: () => el.surprise.click(),
+  c: () => el.copyLink.click(),
+  f: () => el.follow.click(),
+  p: () => el.play.click(),
+  b: () => el.bg.click(),
+  1: () => $('tab-shape').click(),
+  2: () => $('tab-face').click(),
+  3: () => $('tab-color').click(),
+  4: () => $('tab-wear').click(),
+};
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest?.('input, textarea, select, [contenteditable], dialog[open], [popover]:popover-open')) return;
+  const run = KEYS[e.key.toLowerCase()];
+  if (!run) return;
+  e.preventDefault();
+  run();
+});

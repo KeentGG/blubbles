@@ -3,23 +3,31 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23121613'/%3E%3Ccircle cx='39' cy='48' r='5' fill='%23f7f8f5'/%3E%3Ccircle cx='61' cy='48' r='5' fill='%23f7f8f5'/%3E%3C/svg%3E" />
 <script>
   // Theme before first paint: ?theme= wins, then the saved pick, then the system's dark
-  // preference (console), else dose. Old light/dark picks map onto the new themes.
+  // preference (terminal), else folio. Older theme names map onto the current ones.
   (function () {
-    var themes = { dose: 1, console: 1, ultraviolet: 1 }, legacy = { light: 'dose', dark: 'console' }, t = null;
+    var themes = { folio: 1, terminal: 1, sorbet: 1 }, t = null,
+      legacy = { light: 'folio', dark: 'terminal', dose: 'folio', console: 'terminal', ultraviolet: 'sorbet' };
     try {
       var q = new URLSearchParams(location.search).get('theme');
+      q = legacy[q] || q;
       if (q && themes[q]) { t = q; localStorage.setItem('blubbles.theme', q); }
       if (!t) { t = localStorage.getItem('blubbles.theme'); t = legacy[t] || t; }
     } catch (e) {}
-    if (!t || !themes[t]) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'console' : 'dose';
+    if (!t || !themes[t]) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'terminal' : 'folio';
     document.documentElement.dataset.theme = t;
     var bg = null;
     try { bg = localStorage.getItem('blubbles.bg'); } catch (e) {}
-    document.documentElement.dataset.stage = bg || (t === 'console' ? 'ink' : 'paper');
+    // Preload only the faces this theme draws with; the others load if it changes.
+    var faces = { folio: ['instrument-serif', 'plex-sans'], terminal: ['plex-mono', 'plex-mono-500'], sorbet: ['bricolage', 'geist'] }[t];
+    for (var i = 0; i < faces.length; i++) {
+      var l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
+      l.href = '/fonts/' + faces[i] + '.woff2';
+      document.head.appendChild(l);
+    }
+    document.documentElement.dataset.stage = bg || (t === 'terminal' ? 'ink' : 'paper');
   })();
 </script>
-<link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/shell.css" />
 <script type="module" src="/shell.js"></script>
 <script type="speculationrules">

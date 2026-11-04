@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dose">
+<html lang="en" data-theme="folio">
 <head>
 <!--#head-->
 <title>Blubbles Studio: animated clay blub avatars</title>
@@ -12,17 +12,17 @@
 
 <!--#header-->
     <span class="sr-only" id="link-state" aria-live="polite">Link saves your blub</span>
-    <button type="button" class="btn is-quiet" id="copy-link">Copy link</button>
-    <button type="button" class="btn is-quiet hide-sm" id="about-open">About</button>
+    <button type="button" class="btn is-quiet" id="copy-link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><span class="hide-sm">Copy link</span><span class="sr-only show-sm">Copy link</span><kbd class="hide-sm">C</kbd></button>
+    <button type="button" class="btn is-quiet" id="about-open"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="hide-sm">About</span><span class="sr-only show-sm">About</span></button>
 <!--/header-->
 
-<main class="studio">
-  <section class="stage-col" aria-label="Live preview">
+<main class="studio frame">
+  <section class="cell stage-col" aria-label="Live preview">
     <div class="stage" id="stage">
       <div class="stage-tools">
-        <button type="button" class="ghost-btn is-on" id="follow-toggle" aria-pressed="true" title="Eyes follow your cursor">Follow</button>
-        <button type="button" class="ghost-btn" id="play-toggle" title="Pause the animation">Pause</button>
-        <button type="button" class="ghost-btn" id="bg-toggle" title="Change the backdrop">Paper</button>
+        <button type="button" class="ghost-btn is-on" id="follow-toggle" aria-pressed="true" title="Eyes follow your cursor (F)"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Follow</button>
+        <button type="button" class="ghost-btn" id="play-toggle" title="Pause or play (P)"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
+        <button type="button" class="ghost-btn" id="bg-toggle" title="Change the backdrop (B)"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Paper</span></button>
       </div>
 
       <div class="preview-wrap">
@@ -44,13 +44,13 @@
     </div>
   </section>
 
-  <aside class="panel" id="panel" aria-label="Make and export">
+  <aside class="cell panel" id="panel" aria-label="Make and export">
     <div class="panel-head">
       <div>
         <h1>Make a blub.</h1>
         <p class="lede">Pick a body, a face and a colour, then download it.</p>
       </div>
-      <button type="button" class="btn" id="surprise">Surprise me</button>
+      <button type="button" class="btn" id="surprise"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Surprise me<kbd>S</kbd></button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Blub parts">
@@ -107,11 +107,12 @@
       </div>
     </div>
 
-    <section class="export" aria-labelledby="export-title">
-      <h2 id="export-title" class="sr-only">Export</h2>
+    <div class="dock" role="group" aria-label="Download">
       <button type="button" class="primary" id="export-btn">
+        <svg class="i" aria-hidden="true"><use href="#i-download"/></svg>
         <span id="export-label">Download WebP</span>
         <span class="primary-meta" id="export-meta">512 px</span>
+        <kbd>D</kbd>
       </button>
 
       <div class="progress" id="progress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="progress-label">
@@ -123,7 +124,10 @@
         <span id="done-text">Ready</span>
         <a id="done-link" href="#" download>Download again</a>
       </div>
+      </div>
 
+    <section class="export" aria-labelledby="export-title">
+      <h2 id="export-title" class="sr-only">Export options</h2>
       <div class="still-row">
         <span class="small-note">Or one still frame</span>
         <div class="still-actions">
@@ -185,45 +189,45 @@
     </section>
   </aside>
 
-  <section class="play" aria-labelledby="play-title">
+  <section class="cell play" aria-labelledby="play-title">
     <div class="play-head">
       <h2 id="play-title">Try it out</h2>
       <p class="small-note">How it moves inside your app. Nothing here changes the download.</p>
     </div>
 
-    <div class="play-row" aria-label="Moves">
-      <span class="label">Moves</span>
-      <div class="move-list" id="moves"></div>
-    </div>
-
-    <div class="play-row moments" aria-label="Moments">
-      <span class="label">Moments</span>
-      <div class="moment-presets" id="moment-presets">
-        <button type="button" class="move-btn moment-btn" data-moment="newNotification">New notification</button>
-        <button type="button" class="move-btn moment-btn" data-moment="success">Success</button>
-        <button type="button" class="move-btn moment-btn" data-moment="error">Error</button>
-        <button type="button" class="move-btn moment-btn" data-moment="greeting">Greeting</button>
-        <button type="button" class="move-btn moment-btn" data-moment="thinkingDone">Thinking done</button>
+    <div class="play-grid">
+      <div class="play-col" aria-label="Moves">
+        <span class="label">Moves</span>
+        <div class="move-list" id="moves"></div>
       </div>
-    </div>
 
-    <div class="moment-status">
-      <span id="moment-status" aria-live="polite">Ready</span>
-      <button type="button" class="btn" id="moment-stop" disabled>Stop</button>
-    </div>
-
-    <details class="options" id="moment-more">
-      <summary><span>Write your own moment</span><span class="summary-value">JSON beats</span></summary>
-      <div class="options-body">
-        <label class="label" for="moment-json">Beats, played in order</label>
-        <textarea id="moment-json" class="moment-json" spellcheck="false" aria-describedby="moment-hint moment-error">[{ "face":"surprised", "look":"#bell", "play":"notify" }, { "wait":0.4 }, { "face":"happy", "hold":0.6 }]</textarea>
-        <div class="moment-actions">
-          <button type="button" class="btn" id="moment-play">Play</button>
-          <span class="small-note" id="moment-hint">Ctrl or Cmd + Enter</span>
+      <div class="play-col moments" aria-label="Moments">
+        <span class="label">Moments</span>
+        <div class="moment-presets" id="moment-presets">
+          <button type="button" class="move-btn moment-btn" data-moment="newNotification">New notification</button>
+          <button type="button" class="move-btn moment-btn" data-moment="success">Success</button>
+          <button type="button" class="move-btn moment-btn" data-moment="error">Error</button>
+          <button type="button" class="move-btn moment-btn" data-moment="greeting">Greeting</button>
+          <button type="button" class="move-btn moment-btn" data-moment="thinkingDone">Thinking done</button>
         </div>
-        <p class="moment-error" id="moment-error" role="status" hidden></p>
+        <div class="moment-status">
+          <span id="moment-status" aria-live="polite">Ready</span>
+          <button type="button" class="btn" id="moment-stop" disabled>Stop</button>
+        </div>
+        <details class="options" id="moment-more">
+          <summary><span>Write your own moment</span><span class="summary-value">JSON</span></summary>
+          <div class="options-body">
+            <label class="label" for="moment-json">Beats, played in order</label>
+            <textarea id="moment-json" class="moment-json" spellcheck="false" aria-describedby="moment-hint moment-error">[{ "face":"surprised", "look":"#bell", "play":"notify" }, { "wait":0.4 }, { "face":"happy", "hold":0.6 }]</textarea>
+            <div class="moment-actions">
+              <button type="button" class="btn" id="moment-play">Play</button>
+              <span class="small-note" id="moment-hint"><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> + <kbd>Enter</kbd></span>
+            </div>
+            <p class="moment-error" id="moment-error" role="status" hidden></p>
+          </div>
+        </details>
       </div>
-    </details>
+    </div>
   </section>
 </main>
 
@@ -238,6 +242,14 @@
   <h3>Taking it with you</h3>
   <p><strong>WebP</strong> is the best all rounder: soft edges, transparent background, small file. <strong>APNG</strong> is lossless but heavier. <strong>GIF</strong> works almost everywhere odd, but only has one transparent colour, so edges are harder and 512 px gets heavy. <strong>MP4</strong> has no alpha, so it renders on Ink or Paper.</p>
   <p>Stills use the current frame and the export backdrop you picked. Animated exports always render the idle loop, starting at a phase chosen to land between blinks.</p>
+  <h3>Keys</h3>
+  <dl class="keys">
+    <div><dt><kbd>D</kbd></dt><dd>Download the animation</dd></div>
+    <div><dt><kbd>S</kbd></dt><dd>Surprise me</dd></div>
+    <div><dt><kbd>C</kbd></dt><dd>Copy the link to this blub</dd></div>
+    <div><dt><kbd>1</kbd> to <kbd>4</kbd></dt><dd>Shape, face, colour, wear</dd></div>
+    <div><dt><kbd>F</kbd> <kbd>P</kbd> <kbd>B</kbd></dt><dd>Follow, pause, backdrop</dd></div>
+  </dl>
   <h3>Credit</h3>
   <p>The blub character design is credited to Jeremy Perret. He is not officially affiliated with Grok bot.</p>
   <div class="about-foot">

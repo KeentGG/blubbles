@@ -14,7 +14,7 @@ for (const a of document.querySelectorAll('.site-nav a')) {
 }
 
 const mark = document.getElementById('brand-mark');
-export const THEMES = ['dose', 'console', 'ultraviolet'];
+export const THEMES = ['folio', 'terminal', 'sorbet'];
 
 function drawLogo() {
   if (!mark) return;
@@ -29,7 +29,7 @@ function drawLogo() {
 }
 
 export function setTheme(name) {
-  if (!THEMES.includes(name)) name = 'dose';
+  if (!THEMES.includes(name)) name = 'folio';
   document.documentElement.dataset.theme = name;
   store.set('blubbles.theme', name);
   for (const input of document.querySelectorAll('input[name="theme"]')) input.checked = input.value === name;

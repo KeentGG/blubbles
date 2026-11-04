@@ -11,13 +11,14 @@ if (art) {
 // Each snippet's one action: copy it.
 for (const btn of document.querySelectorAll('[data-copy]')) {
   btn.addEventListener('click', async () => {
-    const code = btn.parentElement.querySelector('pre').textContent;
+    const code = btn.closest('.snippet').querySelector('pre').textContent;
+    const label = btn.querySelector('span');
     try {
       await navigator.clipboard.writeText(code);
-      btn.textContent = 'Copied';
+      label.textContent = 'Copied';
     } catch {
-      btn.textContent = 'Select it';
+      label.textContent = 'Select it';
     }
-    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+    setTimeout(() => { label.textContent = 'Copy'; }, 1600);
   });
 }

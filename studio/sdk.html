@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dose">
+<html lang="en" data-theme="folio">
 <head>
 <!--#head-->
 <title>Blubbles SDK: clay blub avatars for your app</title>
@@ -8,19 +8,19 @@
 <body data-page="sdk">
 <!--#header-->
 <!--/header-->
-<main class="page">
-  <div>
+<main class="page frame">
+  <div class="cell page-copy">
     <h1>Put a blub in your app.</h1>
     <p class="lede">One function, zero dependencies. It breathes, blinks, follows the cursor and takes commands from your UI, a websocket or an LLM tool call.</p>
-    <div class="snippet"><pre class="code">npm install blubbles</pre><button type="button" class="btn copy" data-copy>Copy</button></div>
-    <div class="snippet"><pre class="code">import { createBlub } from 'blubbles';
+    <div class="snippet"><div class="snippet-head"><span>Terminal</span><button type="button" class="btn copy" data-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div><pre class="code">npm install blubbles</pre></div>
+    <div class="snippet"><div class="snippet-head"><span>JavaScript</span><button type="button" class="btn copy" data-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div><pre class="code">import { createBlub } from 'blubbles';
 
 const blub = createBlub('#avatar', { shape: 'cloud', face: 'happy', color: 'blue' });
 await blub.play('wink');
-blub.status('thinking');</pre><button type="button" class="btn copy" data-copy>Copy</button></div>
+blub.status('thinking');</pre></div>
     <span class="soon">Interactive playground coming next</span>
   </div>
-  <div class="page-art" id="art" data-shape="cloud" data-face="happy" data-color="blue"></div>
+  <div class="cell page-art-cell"><div class="page-art" id="art" data-shape="cloud" data-face="happy" data-color="blue"></div></div>
 </main>
 <!--#footer-->
 <script type="module" src="/page.js"></script>
