@@ -30,3 +30,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Studio fonts
+
+The studio self-hosts these faces as Latin-subset woff2 files in `studio/fonts/`, all under
+the [SIL Open Font License 1.1](https://openfontlicense.org): Instrument Serif
+(The Instrument Serif Project Authors), IBM Plex Sans and IBM Plex Mono (IBM Corp.),
+Bricolage Grotesque (The Bricolage Grotesque Project Authors), Geist and Geist Mono (Vercel).
+They are not part of the npm package.
