@@ -46,7 +46,8 @@ const el = {
 
 const state = {
   ...parseConfig(location.search),
-  bg: store.get('blubbles.bg') || 'paper',
+  // Console is the dark theme, so its stage starts on ink unless a backdrop was picked.
+  bg: store.get('blubbles.bg') || (document.documentElement.dataset.theme === 'console' ? 'ink' : 'paper'),
   follow: true,
   playing: !reduceMotion,
   move: null,
@@ -208,7 +209,7 @@ function syncWearColors() {
         `<button type="button" class="tone-btn" data-tone="${hex}" style="--c:${hex}" aria-label="${r.label} colour ${hex}"></button>`
       )).join('');
       return `<div class="wear-color">
-        <span class="micro" id="tone-${r.slot}">${r.label}</span>
+        <span class="label" id="tone-${r.slot}">${r.label}</span>
         <div class="tone-row" role="group" aria-labelledby="tone-${r.slot}" data-tone-slot="${r.slot}">
           <button type="button" class="tone-btn" data-tone="auto" title="${isLip ? 'The default mustache colour' : 'Picked from the body colour'}">${isLip ? lipDefault : 'Auto'}</button>${swatches}
         </div>
@@ -262,7 +263,6 @@ function syncFinish() {
 function syncBg() {
   el.stage.dataset.bg = state.bg;
   el.bg.textContent = state.bg === 'paper' ? 'Paper' : state.bg === 'ink' ? 'Ink' : 'Checker';
-  store.set('blubbles.bg', state.bg);
 }
 
 function syncFollow() {
@@ -492,6 +492,8 @@ el.play.addEventListener('click', () => {
 
 el.bg.addEventListener('click', () => {
   state.bg = state.bg === 'paper' ? 'ink' : state.bg === 'ink' ? 'checker' : 'paper';
+  store.set('blubbles.bg', state.bg);
+  document.documentElement.dataset.stage = state.bg;
   syncBg();
   syncStageStyle();
 });
@@ -551,6 +553,8 @@ const FORMAT_HINTS = {
   gif: 'GIF works almost everywhere, but only one transparent colour. 256 px is kinder.',
   mp4: 'MP4 plays everywhere and has no alpha, so it renders on Ink or Paper.',
 };
+let exportBusy = false;
+const FORMAT_NAME = { webp: 'WebP', apng: 'APNG', gif: 'GIF', mp4: 'MP4' };
 const BPP = { webp: 0.75, apng: 2.2, gif: 2.2, mp4: 0.04 };
 
 function bytesLabel(n) {
@@ -579,8 +583,10 @@ function syncExport() {
   const { bytes, frames } = estimateBytes();
   const gifWarn = ex.format === 'gif' && ex.size > 256 ? ' GIF at this size is heavy, 256 px is recommended.' : '';
   el.estimate.textContent = `About ${bytesLabel(bytes)}, ${frames} frames.${gifWarn}`;
-  el.exportMeta.textContent = `${ex.duration} s`;
-  el.exportSummary.textContent = `Idle loop / ${ex.duration} s`;
+  if (!exportBusy) el.exportLabel.textContent = `Download ${FORMAT_NAME[ex.format]}`;
+  el.exportMeta.textContent = `${ex.size} px`;
+  const bgName = { transparent: 'clear', ink: 'on ink', paper: 'on paper' }[ex.background];
+  el.exportSummary.textContent = `${FORMAT_NAME[ex.format]} / ${ex.size} px / ${ex.duration} s / ${bgName}`;
 }
 
 el.formatRow.addEventListener('click', (e) => {
@@ -601,7 +607,6 @@ el.fps.addEventListener('change', () => { state.export.fps = Number(el.fps.value
 
 /* export job */
 let pollTimer = null;
-let exportBusy = false;
 
 function setProgress(p, label) {
   const pct = Math.round(clamp(p, 0, 1) * 100);
@@ -620,7 +625,6 @@ async function startExport() {
   setProgress(0.01, 'Warming up');
   el.exportBtn.disabled = true;
   el.exportLabel.textContent = 'Rendering';
-  el.exportMeta.textContent = `${state.export.duration} s`;
 
   const payload = {
     shape: state.shape,
@@ -649,7 +653,7 @@ async function startExport() {
   } catch (err) {
     exportBusy = false;
     el.exportBtn.disabled = false;
-    el.exportLabel.textContent = 'Render animation';
+    el.exportLabel.textContent = `Download ${FORMAT_NAME[state.export.format]}`;
     el.progress.hidden = true;
     toast(err.message || 'Export failed');
   }
@@ -666,7 +670,7 @@ async function pollJob(id) {
     if (job.state === 'done') {
       exportBusy = false;
       el.exportBtn.disabled = false;
-      el.exportLabel.textContent = 'Render again';
+      el.exportLabel.textContent = `Download ${FORMAT_NAME[state.export.format]}`;
       el.done.hidden = false;
       el.doneText.textContent = `${bytesLabel(job.bytes)}, ${job.frames} frames`;
       el.doneLink.href = job.url;

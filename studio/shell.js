@@ -14,8 +14,7 @@ for (const a of document.querySelectorAll('.site-nav a')) {
 }
 
 const mark = document.getElementById('brand-mark');
-const btn = document.getElementById('theme-toggle');
-const label = document.getElementById('theme-label');
+export const THEMES = ['dose', 'console', 'ultraviolet'];
 
 function drawLogo() {
   if (!mark) return;
@@ -29,19 +28,25 @@ function drawLogo() {
   });
 }
 
-export function setTheme(mode) {
-  document.documentElement.dataset.theme = mode;
-  store.set('blubbles.theme', mode);
-  if (label) label.textContent = mode === 'dark' ? 'Light' : 'Dark';
-  btn?.setAttribute('aria-label', mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+export function setTheme(name) {
+  if (!THEMES.includes(name)) name = 'dose';
+  document.documentElement.dataset.theme = name;
+  store.set('blubbles.theme', name);
+  for (const input of document.querySelectorAll('input[name="theme"]')) input.checked = input.value === name;
+  // A ?theme= link keeps working when shared, but follows the new pick once changed.
+  const url = new URL(location.href);
+  if (url.searchParams.has('theme') && url.searchParams.get('theme') !== name) {
+    url.searchParams.set('theme', name);
+    history.replaceState(history.state, '', url);
+  }
   drawLogo();
-  document.dispatchEvent(new CustomEvent('blubbles:theme', { detail: mode }));
+  document.dispatchEvent(new CustomEvent('blubbles:theme', { detail: name }));
 }
 
-btn?.addEventListener('click', () => {
-  setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'theme') setTheme(e.target.value);
 });
-setTheme(document.documentElement.dataset.theme || 'light');
+setTheme(document.documentElement.dataset.theme);
 
 // Route preloading where Speculation Rules are missing: fetch the page on intent.
 if (!HTMLScriptElement.supports?.('speculationrules')) {

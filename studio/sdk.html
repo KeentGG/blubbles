@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dose">
 <head>
 <!--#head-->
 <title>Blubbles SDK: clay blub avatars for your app</title>
@@ -12,12 +12,12 @@
   <div>
     <h1>Put a blub in your app.</h1>
     <p class="lede">One function, zero dependencies. It breathes, blinks, follows the cursor and takes commands from your UI, a websocket or an LLM tool call.</p>
-    <pre class="code">npm install blubbles</pre>
-    <pre class="code">import { createBlub } from 'blubbles';
+    <div class="snippet"><pre class="code">npm install blubbles</pre><button type="button" class="btn copy" data-copy>Copy</button></div>
+    <div class="snippet"><pre class="code">import { createBlub } from 'blubbles';
 
 const blub = createBlub('#avatar', { shape: 'cloud', face: 'happy', color: 'blue' });
 await blub.play('wink');
-blub.status('thinking');</pre>
+blub.status('thinking');</pre><button type="button" class="btn copy" data-copy>Copy</button></div>
     <span class="soon">Interactive playground coming next</span>
   </div>
   <div class="page-art" id="art" data-shape="cloud" data-face="happy" data-color="blue"></div>

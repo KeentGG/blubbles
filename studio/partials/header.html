@@ -1,6 +1,6 @@
 <header class="topbar">
   <div class="topbar-left">
-    <a class="brand" href="/" aria-label="Blubbles home">
+    <a class="brand" href="/" aria-label="Blubbles studio">
       <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
       <span class="brand-word">blubbles</span>
     </a>
@@ -12,9 +12,16 @@
   </div>
   <div class="topbar-actions">
     {{actions}}
-    <button type="button" class="theme-btn" id="theme-toggle" aria-label="Switch to dark theme">
-      <span class="theme-dot" aria-hidden="true"></span>
-      <span id="theme-label">Dark</span>
-    </button>
+    <button type="button" class="btn is-quiet" id="settings-open" popovertarget="settings" aria-haspopup="dialog">Theme</button>
   </div>
 </header>
+<div class="settings" id="settings" popover role="dialog" aria-labelledby="settings-title">
+  <h2 id="settings-title">Theme</h2>
+  <p>Changes the studio around your blub, never the blub. Saved on this device.</p>
+  <fieldset class="theme-list">
+    <legend class="sr-only">Studio theme</legend>
+    <label class="theme-opt"><input type="radio" name="theme" value="dose" /><span class="theme-chip" data-for="dose" aria-hidden="true"></span><span><strong>Dose</strong><span>Warm paper and one green. Recommended.</span></span></label>
+    <label class="theme-opt"><input type="radio" name="theme" value="console" /><span class="theme-chip" data-for="console" aria-hidden="true"></span><span><strong>Console</strong><span>Graphite and amber, for the dark.</span></span></label>
+    <label class="theme-opt"><input type="radio" name="theme" value="ultraviolet" /><span class="theme-chip" data-for="ultraviolet" aria-hidden="true"></span><span><strong>Ultraviolet</strong><span>Lavender and violet, the playful one.</span></span></label>
+  </fieldset>
+</div>

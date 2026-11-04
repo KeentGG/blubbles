@@ -218,7 +218,7 @@ function stageSVG(search) {
     return renderBlubSVG({
       shape: cfg.shape, face: cfg.face, color: cfg.color, finish: cfg.finish,
       accessories: wearColors(cfg), size: 640, paper: '#f5f6f2', eye: '#f5f6f2', uid: 'ssr',
-    }).replace('<svg', '<svg style="width:100%;height:auto" aria-hidden="true"');
+    }).replace('<svg', '<svg data-ssr style="width:100%;height:auto" aria-hidden="true"');
   } catch { return ''; }
 }
 function pageBody(name, search = '') {

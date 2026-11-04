@@ -7,3 +7,17 @@ if (art) {
   const blub = createBlub(art, { shape, face, color, size: art.clientWidth || 240 });
   if (!matchMedia('(pointer: coarse)').matches) blub.follow('pointer');
 }
+
+// Each snippet's one action: copy it.
+for (const btn of document.querySelectorAll('[data-copy]')) {
+  btn.addEventListener('click', async () => {
+    const code = btn.parentElement.querySelector('pre').textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      btn.textContent = 'Copied';
+    } catch {
+      btn.textContent = 'Select it';
+    }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+  });
+}

@@ -1,14 +1,21 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23121613'/%3E%3Ccircle cx='39' cy='48' r='5' fill='%23f7f8f5'/%3E%3Ccircle cx='61' cy='48' r='5' fill='%23f7f8f5'/%3E%3C/svg%3E" />
 <script>
+  // Theme before first paint: ?theme= wins, then the saved pick, then the system's dark
+  // preference (console), else dose. Old light/dark picks map onto the new themes.
   (function () {
+    var themes = { dose: 1, console: 1, ultraviolet: 1 }, legacy = { light: 'dose', dark: 'console' }, t = null;
     try {
-      var t = localStorage.getItem('blubbles.theme');
-      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = t;
+      var q = new URLSearchParams(location.search).get('theme');
+      if (q && themes[q]) { t = q; localStorage.setItem('blubbles.theme', q); }
+      if (!t) { t = localStorage.getItem('blubbles.theme'); t = legacy[t] || t; }
     } catch (e) {}
+    if (!t || !themes[t]) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'console' : 'dose';
+    document.documentElement.dataset.theme = t;
+    var bg = null;
+    try { bg = localStorage.getItem('blubbles.bg'); } catch (e) {}
+    document.documentElement.dataset.stage = bg || (t === 'console' ? 'ink' : 'paper');
   })();
 </script>
 <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />

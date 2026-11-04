@@ -116,7 +116,8 @@ try {
   await waitDone();
   ok('saved /tmp/moments-1280.png');
 
-  // Inline errors.
+  // Inline errors. The JSON box lives behind the "Write your own moment" disclosure.
+  await page.locator('#moment-more summary').click();
   await page.locator('#moment-json').fill('{');
   await page.locator('#moment-play').click();
   const badJSON = await page.locator('#moment-error').textContent();

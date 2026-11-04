@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dose">
 <head>
 <!--#head-->
 <title>Blubbles Studio: animated clay blub avatars</title>
@@ -11,21 +11,18 @@
 <a class="skip" href="#panel">Skip to controls</a>
 
 <!--#header-->
-    <span class="link-state" id="link-state" aria-live="polite">Link saves your blub</span>
-    <button type="button" class="text-btn" id="copy-link">Copy link</button>
-    <button type="button" class="text-btn" id="about-open">About</button>
+    <span class="sr-only" id="link-state" aria-live="polite">Link saves your blub</span>
+    <button type="button" class="btn is-quiet" id="copy-link">Copy link</button>
+    <button type="button" class="btn is-quiet hide-sm" id="about-open">About</button>
 <!--/header-->
 
-<main class="shell">
+<main class="studio">
   <section class="stage-col" aria-label="Live preview">
-    <div class="stage" id="stage" data-bg="paper">
-      <div class="stage-top">
-        <div class="live-pill"><span class="live-dot" aria-hidden="true"></span>Live</div>
-        <div class="stage-tools">
-          <button type="button" class="ghost-btn is-on" id="follow-toggle" aria-pressed="true" title="Eyes follow your cursor">Follow</button>
-          <button type="button" class="ghost-btn" id="play-toggle" title="Pause the animation">Pause</button>
-          <button type="button" class="ghost-btn" id="bg-toggle" title="Change the backdrop">Paper</button>
-        </div>
+    <div class="stage" id="stage">
+      <div class="stage-tools">
+        <button type="button" class="ghost-btn is-on" id="follow-toggle" aria-pressed="true" title="Eyes follow your cursor">Follow</button>
+        <button type="button" class="ghost-btn" id="play-toggle" title="Pause the animation">Pause</button>
+        <button type="button" class="ghost-btn" id="bg-toggle" title="Change the backdrop">Paper</button>
       </div>
 
       <div class="preview-wrap">
@@ -45,57 +42,22 @@
         <p class="caption-note" id="caption-note">Move your cursor. It will look.</p>
       </div>
     </div>
-
-    <div class="moves" aria-label="Play a move">
-      <div class="moves-head">
-        <span class="micro">Moves</span>
-        <span class="micro muted">Tap to play</span>
-      </div>
-      <div class="move-list" id="moves"></div>
-    </div>
-
-    <div class="moments" aria-label="Moments">
-      <div class="moves-head">
-        <span class="micro">Moments</span>
-        <span class="micro muted">Tap to play</span>
-      </div>
-      <div class="moment-presets" id="moment-presets">
-        <button type="button" class="move-btn moment-btn" data-moment="newNotification">New notification</button>
-        <button type="button" class="move-btn moment-btn" data-moment="success">Success</button>
-        <button type="button" class="move-btn moment-btn" data-moment="error">Error</button>
-        <button type="button" class="move-btn moment-btn" data-moment="greeting">Greeting</button>
-        <button type="button" class="move-btn moment-btn" data-moment="thinkingDone">Thinking done</button>
-      </div>
-
-      <div class="moment-status">
-        <span id="moment-status" aria-live="polite">Ready</span>
-        <button type="button" class="small-btn" id="moment-stop" disabled>Stop</button>
-      </div>
-
-      <label class="micro moment-label" for="moment-json">Your own</label>
-      <textarea id="moment-json" class="moment-json" spellcheck="false" aria-describedby="moment-hint moment-error">[{ "face":"surprised", "look":"#bell", "play":"notify" }, { "wait":0.4 }, { "face":"happy", "hold":0.6 }]</textarea>
-      <div class="moment-actions">
-        <button type="button" class="small-btn" id="moment-play">Play</button>
-        <span class="micro muted" id="moment-hint">Ctrl / Cmd + Enter</span>
-      </div>
-      <p class="moment-error" id="moment-error" role="status" hidden></p>
-    </div>
   </section>
 
-  <aside class="panel" id="panel">
+  <aside class="panel" id="panel" aria-label="Make and export">
     <div class="panel-head">
       <div>
         <h1>Make a blub.</h1>
-        <p class="lede">Pick a body, a face and a colour. It breathes, blinks and follows your cursor.</p>
+        <p class="lede">Pick a body, a face and a colour, then download it.</p>
       </div>
-      <button type="button" class="surprise" id="surprise">Surprise me</button>
+      <button type="button" class="btn" id="surprise">Surprise me</button>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Blub parts">
-      <button type="button" role="tab" class="tab is-active" id="tab-shape" aria-selected="true" aria-controls="pane-shape" data-pane="shape">Shape <span class="count">8</span></button>
-      <button type="button" role="tab" class="tab" id="tab-face" aria-selected="false" aria-controls="pane-face" data-pane="face" tabindex="-1">Face <span class="count">16</span></button>
-      <button type="button" role="tab" class="tab" id="tab-color" aria-selected="false" aria-controls="pane-color" data-pane="color" tabindex="-1">Colour <span class="count">12</span></button>
-      <button type="button" role="tab" class="tab" id="tab-wear" aria-selected="false" aria-controls="pane-wear" data-pane="wear" tabindex="-1">Wear <span class="count">4</span></button>
+      <button type="button" role="tab" class="tab is-active" id="tab-shape" aria-selected="true" aria-controls="pane-shape" data-pane="shape">Shape</button>
+      <button type="button" role="tab" class="tab" id="tab-face" aria-selected="false" aria-controls="pane-face" data-pane="face" tabindex="-1">Face</button>
+      <button type="button" role="tab" class="tab" id="tab-color" aria-selected="false" aria-controls="pane-color" data-pane="color" tabindex="-1">Colour</button>
+      <button type="button" role="tab" class="tab" id="tab-wear" aria-selected="false" aria-controls="pane-wear" data-pane="wear" tabindex="-1">Wear</button>
     </div>
 
     <div class="pane" id="pane-shape" role="tabpanel" aria-labelledby="tab-shape">
@@ -116,7 +78,7 @@
         <div class="custom-color">
           <label for="hex-input">Hex</label>
           <input id="hex-input" type="text" inputmode="text" spellcheck="false" maxlength="7" value="#3b93f0" aria-label="Custom hex colour" />
-          <button type="button" class="pick-btn" id="pick-color" aria-label="Pick a custom colour">Pick</button>
+          <button type="button" class="btn" id="pick-color" aria-label="Pick a custom colour">Pick</button>
           <input type="color" id="native-color" value="#3b93f0" class="native-color" tabindex="-1" aria-hidden="true" />
         </div>
       </div>
@@ -136,7 +98,7 @@
 
     <div class="finish-row">
       <div>
-        <span class="micro">Finish</span>
+        <span class="label">Finish</span>
         <p class="small-note" id="finish-note">Clay adds the light.</p>
       </div>
       <div class="seg" role="group" aria-label="Finish">
@@ -146,60 +108,10 @@
     </div>
 
     <section class="export" aria-labelledby="export-title">
-      <div class="export-head">
-        <h2 id="export-title">Export</h2>
-        <span class="micro muted" id="export-summary">Idle loop / seamless</span>
-      </div>
-
-      <div class="format-row" role="group" aria-label="Animation format" id="format-row">
-        <button type="button" class="format-btn is-on" data-format="webp">WebP</button>
-        <button type="button" class="format-btn" data-format="apng">APNG</button>
-        <button type="button" class="format-btn" data-format="gif">GIF</button>
-        <button type="button" class="format-btn" data-format="mp4">MP4</button>
-      </div>
-
-      <div class="settings-grid">
-        <label class="field">
-          <span class="micro">Size</span>
-          <select id="size-select">
-            <option value="256">256 px</option>
-            <option value="512" selected>512 px</option>
-            <option value="1024">1024 px</option>
-            <option value="128">128 px</option>
-          </select>
-        </label>
-        <label class="field">
-          <span class="micro">Length</span>
-          <select id="duration-select">
-            <option value="6.8">6.8 s</option>
-            <option value="10.2" selected>10.2 s</option>
-            <option value="13.6">13.6 s</option>
-          </select>
-        </label>
-        <label class="field">
-          <span class="micro">Rate</span>
-          <select id="fps-select">
-            <option value="15">15 fps</option>
-            <option value="24">24 fps</option>
-            <option value="30" selected>30 fps</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="bg-row">
-        <span class="micro">Backdrop</span>
-        <div class="seg" role="group" aria-label="Export backdrop" id="bg-seg">
-          <button type="button" class="seg-btn is-on" data-bg="transparent">Clear</button>
-          <button type="button" class="seg-btn" data-bg="ink">Ink</button>
-          <button type="button" class="seg-btn" data-bg="paper">Paper</button>
-        </div>
-      </div>
-
-      <p class="format-hint" id="format-hint">Animated WebP keeps soft alpha and stays small. Good everywhere modern.</p>
-
+      <h2 id="export-title" class="sr-only">Export</h2>
       <button type="button" class="primary" id="export-btn">
-        <span id="export-label">Render animation</span>
-        <span class="primary-meta" id="export-meta">10.2 s</span>
+        <span id="export-label">Download WebP</span>
+        <span class="primary-meta" id="export-meta">512 px</span>
       </button>
 
       <div class="progress" id="progress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="progress-label">
@@ -213,15 +125,106 @@
       </div>
 
       <div class="still-row">
-        <span class="micro">Still frame</span>
+        <span class="small-note">Or one still frame</span>
         <div class="still-actions">
-          <button type="button" class="small-btn" id="download-png">PNG</button>
-          <button type="button" class="small-btn" id="download-svg">SVG</button>
+          <button type="button" class="btn" id="download-png">PNG</button>
+          <button type="button" class="btn" id="download-svg">SVG</button>
         </div>
       </div>
-      <p class="small-note" id="estimate">About 2.9 MB, 306 frames.</p>
+
+      <details class="options" id="export-options">
+        <summary><span>Animation options</span><span class="summary-value" id="export-summary">WebP / 512 px / 10.2 s</span></summary>
+        <div class="options-body">
+          <div class="format-row" role="group" aria-label="Animation format" id="format-row">
+            <button type="button" class="format-btn is-on" data-format="webp">WebP</button>
+            <button type="button" class="format-btn" data-format="apng">APNG</button>
+            <button type="button" class="format-btn" data-format="gif">GIF</button>
+            <button type="button" class="format-btn" data-format="mp4">MP4</button>
+          </div>
+          <p class="format-hint" id="format-hint">Animated WebP keeps soft alpha and stays small. Good everywhere modern.</p>
+
+          <div class="settings-grid">
+            <label class="field">
+              <span class="label">Size</span>
+              <select id="size-select">
+                <option value="256">256 px</option>
+                <option value="512" selected>512 px</option>
+                <option value="1024">1024 px</option>
+                <option value="128">128 px</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label">Length</span>
+              <select id="duration-select">
+                <option value="6.8">6.8 s</option>
+                <option value="10.2" selected>10.2 s</option>
+                <option value="13.6">13.6 s</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label">Rate</span>
+              <select id="fps-select">
+                <option value="15">15 fps</option>
+                <option value="24">24 fps</option>
+                <option value="30" selected>30 fps</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="bg-row">
+            <span class="label">Backdrop</span>
+            <div class="seg" role="group" aria-label="Export backdrop" id="bg-seg">
+              <button type="button" class="seg-btn is-on" data-bg="transparent">Clear</button>
+              <button type="button" class="seg-btn" data-bg="ink">Ink</button>
+              <button type="button" class="seg-btn" data-bg="paper">Paper</button>
+            </div>
+          </div>
+          <p class="small-note" id="estimate">About 2.9 MB, 306 frames.</p>
+        </div>
+      </details>
     </section>
   </aside>
+
+  <section class="play" aria-labelledby="play-title">
+    <div class="play-head">
+      <h2 id="play-title">Try it out</h2>
+      <p class="small-note">How it moves inside your app. Nothing here changes the download.</p>
+    </div>
+
+    <div class="play-row" aria-label="Moves">
+      <span class="label">Moves</span>
+      <div class="move-list" id="moves"></div>
+    </div>
+
+    <div class="play-row moments" aria-label="Moments">
+      <span class="label">Moments</span>
+      <div class="moment-presets" id="moment-presets">
+        <button type="button" class="move-btn moment-btn" data-moment="newNotification">New notification</button>
+        <button type="button" class="move-btn moment-btn" data-moment="success">Success</button>
+        <button type="button" class="move-btn moment-btn" data-moment="error">Error</button>
+        <button type="button" class="move-btn moment-btn" data-moment="greeting">Greeting</button>
+        <button type="button" class="move-btn moment-btn" data-moment="thinkingDone">Thinking done</button>
+      </div>
+    </div>
+
+    <div class="moment-status">
+      <span id="moment-status" aria-live="polite">Ready</span>
+      <button type="button" class="btn" id="moment-stop" disabled>Stop</button>
+    </div>
+
+    <details class="options" id="moment-more">
+      <summary><span>Write your own moment</span><span class="summary-value">JSON beats</span></summary>
+      <div class="options-body">
+        <label class="label" for="moment-json">Beats, played in order</label>
+        <textarea id="moment-json" class="moment-json" spellcheck="false" aria-describedby="moment-hint moment-error">[{ "face":"surprised", "look":"#bell", "play":"notify" }, { "wait":0.4 }, { "face":"happy", "hold":0.6 }]</textarea>
+        <div class="moment-actions">
+          <button type="button" class="btn" id="moment-play">Play</button>
+          <span class="small-note" id="moment-hint">Ctrl or Cmd + Enter</span>
+        </div>
+        <p class="moment-error" id="moment-error" role="status" hidden></p>
+      </div>
+    </details>
+  </section>
 </main>
 
 <!--#footer-->
@@ -229,7 +232,7 @@
 <dialog id="about" class="about" aria-labelledby="about-title">
   <div class="about-head">
     <h2 id="about-title">About this studio</h2>
-    <button type="button" class="text-btn" id="about-close">Close</button>
+    <button type="button" class="btn is-quiet" id="about-close">Close</button>
   </div>
   <p>The blub in the middle is drawn by a small deterministic engine: a 64-point silhouette, a projected pair of eyes, and a set of idle motions layered on top. The same code draws the preview, the stills and every exported frame.</p>
   <h3>Taking it with you</h3>
@@ -238,8 +241,8 @@
   <h3>Credit</h3>
   <p>The blub character design is credited to Jeremy Perret. He is not officially affiliated with Grok bot.</p>
   <div class="about-foot">
-    <span class="mono">no accounts / no uploads</span>
-    <button type="button" class="small-btn" id="about-ok">Got it</button>
+    <span class="small-note">No accounts, no uploads.</span>
+    <button type="button" class="btn" id="about-ok">Got it</button>
   </div>
 </dialog>
 
