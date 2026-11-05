@@ -274,11 +274,12 @@ export function createBlubView(
       lastFinish = finish;
       attr(plate, 'fill', finish === 'clay' ? `url(#${fillId})` : color);
     }
-    if (paper !== lastPaper) {
+    const paperChanged = paper !== lastPaper;
+    if (paperChanged) {
       lastPaper = paper;
       attr(bodyPath, 'fill', paper);
     }
-    if (eye !== lastEye || paper !== lastPaper) {
+    if (eye !== lastEye || paperChanged) {
       lastEye = eye;
       const visible = eye !== paper;
       eyeFills.forEach((p) => {
@@ -426,7 +427,7 @@ export function createBlubView(
       attr(maskEye, 'transform', e.matrix);
       attr(maskEye, 'opacity', e.alpha);
       show(maskEye, true);
-      if (blub.eye !== blub.paper) {
+      if (activeStyle.eye !== activeStyle.paper) {
         attr(fillEye, 'd', e.d);
         attr(fillEye, 'transform', e.matrix);
         show(fillEye, true);
