@@ -39,6 +39,24 @@ test('a zero gaze returns the input radii, rest rotation included', () => {
   }
 });
 
+test('the rest rotation is radians and shifts the output bins by its angle', () => {
+  const gaze = { yaw: 30, pitch: 10, roll: 0 };
+  // rasterizeSilhouette rotates the flat point at index i to angle theta_i + rot,
+  // so a pi/2 rest rotation is the same turn as 90 more degrees of roll, sampled
+  // 16 bins (64 / 4) further around the circle.
+  for (const id of ['triangle', 'cloud']) {
+    const shape = SHAPE_BY_ID.get(id);
+    const turned = turnRadii(shape.radii, gaze, 0.6, undefined, Math.PI / 2);
+    const rolled = turnRadii(shape.radii, { ...gaze, roll: 90 }, 0.6);
+    for (let i = 0; i < 64; i++) {
+      assert.ok(
+        Math.abs(turned[i] - rolled[(i + 16) % 64]) <= 1e-6,
+        `${id} bin ${i}: ${turned[i]} vs ${rolled[(i + 16) % 64]}`,
+      );
+    }
+  }
+});
+
 test('depth 0 leaves the whole sample byte-identical', () => {
   assert.equal(JSON.stringify(engine(0)), JSON.stringify(engine(undefined)));
 });

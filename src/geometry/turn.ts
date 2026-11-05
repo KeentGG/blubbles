@@ -1,6 +1,7 @@
 // 3D body turn: the flat 64-radius outline becomes a puffy pillow of rings at
 // different depths, rotated by the same gaze basis as the eyes and projected
 // orthographically back onto 64 radii. The flat pipeline is untouched.
+import { sampleRadiiAt } from './silhouette.js';
 import { TAU } from '../math/index.js';
 import type { Gaze } from '../types.js';
 
@@ -8,10 +9,12 @@ export type Vec3 = [number, number, number];
 
 /** The 64 outline directions, matching rasterizeSilhouette's index -> angle. */
 const POINTS = 64;
+const ANGLES = new Float64Array(POINTS);
 const COS = new Float64Array(POINTS);
 const SIN = new Float64Array(POINTS);
 for (let i = 0; i < POINTS; i++) {
   const angle = (i / POINTS) * TAU;
+  ANGLES[i] = angle;
   COS[i] = Math.cos(angle);
   SIN[i] = Math.sin(angle);
 }
@@ -87,6 +90,7 @@ function outlineOf(radii: number[]): Float64Array {
 const projected = new Float64Array(RINGS * POINTS * 2);
 const signs = new Float64Array((RINGS - 1) * POINTS * 2);
 const edges = new Float64Array((RINGS - 1) * POINTS * 3 * 4);
+const baseline = new Float64Array(POINTS);
 const smoothed = new Float64Array(POINTS);
 
 /** Signed area of a projected triangle; its sign says which way it faces. */
@@ -101,9 +105,10 @@ function flips(first: number, second: number): boolean {
 
 /**
  * Turn a flat 64-radius silhouette into its 3D outline at one gaze, orthographic
- * and flat again. `rot` is the silhouette's rest rotation, folded in so the
- * result stays in the frame rasterizeSilhouette expects. At a zero yaw/pitch the
- * result is the input radii, so switching depth on never pops the shape.
+ * and flat again. `rot` is the silhouette's rest rotation in radians, folded in
+ * so the result stays in the frame rasterizeSilhouette expects. With no yaw,
+ * pitch or roll the result is the input radii, so switching depth on never pops
+ * the shape.
  */
 export function turnRadii(
   radii: number[],
@@ -114,9 +119,10 @@ export function turnRadii(
 ): number[] {
   const yawDeg = gaze.yaw * BODY_TURN_GAIN;
   const pitchDeg = gaze.pitch * BODY_TURN_GAIN;
-  // The rest rotation and roll are both turns about the body's own z axis, so
-  // they fold into one angle; the sampling bins get the same offset back.
-  const rollDeg = gaze.roll + rot;
+  // The rest rotation (radians) and roll (degrees) are both turns about the
+  // body's own z axis, so they fold into one angle; the sampling bins get the
+  // same offset back.
+  const rollDeg = gaze.roll + (rot * 180) / Math.PI;
   const [forward, right, up] = gazeBasis({ yaw: yawDeg, pitch: pitchDeg, roll: rollDeg });
 
   // World = x * right + y * up + z * forward; orthographic projection drops z.
@@ -205,9 +211,8 @@ export function turnRadii(
   }
 
   if (out.length !== POINTS) out.length = POINTS;
-  const rotRad = deg2rad(rot);
-  const cosRot = Math.cos(rotRad);
-  const sinRot = Math.sin(rotRad);
+  const cosRot = Math.cos(rot);
+  const sinRot = Math.sin(rot);
   for (let i = 0; i < POINTS; i++) {
     // Screen direction of output bin i, after the renderer's rest rotation.
     const ux = COS[i] * cosRot - SIN[i] * sinRot;
@@ -233,15 +238,20 @@ export function turnRadii(
   }
 
   // A light binomial pass hides the 64-direction binning as the body turns. It
-  // smooths only the change from the flat radii, so sharp features (and the
-  // zero-gaze identity) survive untouched.
-  for (let i = 0; i < POINTS; i++) out[i] -= radii[i] ?? 1;
+  // smooths only the change from the flat outline at this roll, so sharp
+  // features (and the zero-yaw/pitch identity) survive untouched. The baseline
+  // follows roll, not rot: rot is already compensated by the shifted bins.
+  const rollRad = deg2rad(gaze.roll);
+  for (let i = 0; i < POINTS; i++) {
+    baseline[i] = sampleRadiiAt(radii, ANGLES[i] - rollRad);
+    out[i] -= baseline[i];
+  }
   for (let i = 0; i < POINTS; i++) {
     smoothed[i] =
       0.25 * out[(i + POINTS - 1) % POINTS] +
       0.5 * out[i] +
       0.25 * out[(i + 1) % POINTS];
   }
-  for (let i = 0; i < POINTS; i++) out[i] = (radii[i] ?? 1) + smoothed[i];
+  for (let i = 0; i < POINTS; i++) out[i] = baseline[i] + smoothed[i];
   return out;
 }
