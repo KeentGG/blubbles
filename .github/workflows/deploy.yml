@@ -1,0 +1,83 @@
+# Every push and pull request builds the studio image. Pushes to main also push it
+# to ghcr and deploy it: CI joins the tailnet as tag:ci and runs
+# ssh to the deploy host with the image name. On the box that key may only run
+# the deploy script, which pulls the image, restarts the site, waits for its
+# health check and rolls back if it fails.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # The export API tests render real animations, so the runner needs ffmpeg.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      # Unit tests import dist, so build the engine before running them.
+      - run: npm run build
+      - run: npm run test:unit
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: ghcr.io/keentgg/blobling:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      # The job's GITHUB_TOKEN is handed to app-deploy for this one pull; it expires when the job ends.
+      packages: read
+      # Tailscale workload identity federation: GitHub's OIDC token buys a tag:ci node, no stored secret.
+      id-token: write
+    steps:
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.APP_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.APP_DEPLOY_KNOWN_HOSTS }}
+          PULL_CREDS: ${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/app-deploy && chmod 600 ~/.ssh/app-deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$PULL_CREDS" | ssh -i ~/.ssh/app-deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 -o ConnectionAttempts=3 \
+            "${{ vars.DEPLOY_TARGET }}" "ghcr.io/keentgg/blobling:${GITHUB_SHA}"

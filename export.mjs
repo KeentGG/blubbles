@@ -77,6 +77,13 @@ function run(cmd, args, opts = {}) {
   });
 }
 
+const throwIfAborted = (signal) => {
+  if (signal?.aborted) throw new Error('Export stopped');
+};
+// Rendering is synchronous; yield once in a while so a timeout or a delete can
+// actually reach the abort signal between frames.
+const breathe = () => new Promise((resolve) => setImmediate(resolve));
+
 const codecArgs = (format, cfg, size, background) => {
   switch (format) {
     case 'webp':
@@ -100,7 +107,7 @@ const codecArgs = (format, cfg, size, background) => {
  * Render an idle loop and encode it.
  * @returns {Promise<{file:string, bytes:number, frames:number}>}
  */
-export async function exportAnimation(cfg, outDir, onProgress = () => {}) {
+export async function exportAnimation(cfg, outDir, onProgress = () => {}, { signal } = {}) {
   const format = cfg.format;
   const info = FORMATS[format];
   if (!info) throw new Error('bad format');
@@ -112,23 +119,30 @@ export async function exportAnimation(cfg, outDir, onProgress = () => {}) {
   const t0 = PHASE[duration] ?? 2.18;
   const frames = Math.round(duration * fps);
 
+  throwIfAborted(signal);
   fs.mkdirSync(outDir, { recursive: true });
   for (const f of fs.readdirSync(outDir)) fs.rmSync(path.join(outDir, f), { force: true, recursive: true });
 
   const engine = makeEngine(cfg);
   for (let i = 0; i < frames; i++) {
+    throwIfAborted(signal);
     const png = framePNG(engine, cfg, t0 + i / fps, size);
     fs.writeFileSync(path.join(outDir, `f_${String(i).padStart(5, '0')}.png`), png);
     if (i % 5 === 0 || i === frames - 1) onProgress((i + 1) / frames * 0.9);
+    if (i % 8 === 7) await breathe();
   }
 
+  throwIfAborted(signal);
   const out = path.join(outDir, `avatar.${info.ext}`);
   const st = resolveStyle(cfg);
   const args = ['-hide_banner', '-loglevel', 'error', '-y', '-framerate', String(fps), '-i', path.join(outDir, 'f_%05d.png')];
   if (format === 'mp4') args.push('-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2');
   args.push(...codecArgs(format, cfg, size, st.background ? true : false), out);
   onProgress(0.94);
-  await run('ffmpeg', args);
+  await run('ffmpeg', args, { signal });
+  throwIfAborted(signal);
+  // Only the encoded file is kept; frames would otherwise sit in tmpfs until job cleanup.
+  for (const f of fs.readdirSync(outDir)) if (f.startsWith('f_')) fs.rmSync(path.join(outDir, f), { force: true });
   onProgress(1);
   return { file: out, bytes: fs.statSync(out).size, frames };
 }

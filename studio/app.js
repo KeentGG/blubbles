@@ -684,15 +684,22 @@ async function startExport() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Export failed' }));
-      throw new Error(err.error || 'Export failed');
+      const message = err.error || 'Export failed';
+      const retry = Number(res.headers.get('retry-after'));
+      // 429 is a wait, not a breakage: say what happened and when to try again.
+      if (res.status === 429 && Number.isFinite(retry) && retry > 0) {
+        throw new Error(`${message} Try again in ${Math.ceil(retry)} s.`);
+      }
+      throw new Error(message);
     }
     const { id } = await res.json();
     pollJob(id);
   } catch (err) {
     exportBusy = false;
     el.exportBtn.disabled = false;
-    el.exportLabel.textContent = `Download ${FORMAT_NAME[state.export.format]}`;
-    el.progress.hidden = true;
+    el.exportLabel.textContent = 'Try again';
+    // Keep the notice in the progress line so it reads as a state, not a crash.
+    setProgress(0, err.message || 'Export failed');
     toast(err.message || 'Export failed');
   }
 }
@@ -704,7 +711,13 @@ async function pollJob(id) {
     if (!res.ok) throw new Error('Lost the export job');
     const job = await res.json();
     if (job.state === 'error') throw new Error(job.message || 'Export failed');
-    setProgress(job.progress, job.message);
+    if (job.state === 'queued') {
+      el.exportLabel.textContent = 'Queued';
+      setProgress(0, job.message || 'Waiting for your turn');
+    } else {
+      if (job.state === 'rendering') el.exportLabel.textContent = 'Rendering';
+      setProgress(job.progress, job.message);
+    }
     if (job.state === 'done') {
       exportBusy = false;
       el.exportBtn.disabled = false;

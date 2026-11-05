@@ -11,7 +11,10 @@ import { exportAnimation, FORMATS } from './export.mjs';
 import { shapeId, faceId, colorId, colorHex } from './dist/resolve.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const WORK = path.join(ROOT, '.work', 'jobs');
+// The root filesystem is read-only in production, so jobs and their frames live
+// in WORK_DIR (default keeps the local .work/jobs layout). Studio build output is
+// read from the image, never written at runtime.
+const WORK = process.env.WORK_DIR ? path.resolve(process.env.WORK_DIR) : path.join(ROOT, '.work', 'jobs');
 fs.mkdirSync(WORK, { recursive: true });
 for (const name of fs.readdirSync(WORK)) {
   const p = path.join(WORK, name);
@@ -19,16 +22,32 @@ for (const name of fs.readdirSync(WORK)) {
     if (Date.now() - fs.statSync(p).mtimeMs > 60 * 60 * 1000) fs.rmSync(p, { recursive: true, force: true });
   } catch {}
 }
-for (const name of fs.readdirSync(path.join(ROOT, '.work'))) {
-  if (!name.startsWith('cli-')) continue;
-  const p = path.join(ROOT, '.work', name);
-  try {
-    if (Date.now() - fs.statSync(p).mtimeMs > 60 * 60 * 1000) fs.rmSync(p, { recursive: true, force: true });
-  } catch {}
-}
+// Old CLI renders are only cleaned locally; a read-only root makes this a no-op.
+try {
+  for (const name of fs.readdirSync(path.join(ROOT, '.work'))) {
+    if (!name.startsWith('cli-')) continue;
+    const p = path.join(ROOT, '.work', name);
+    try {
+      if (Date.now() - fs.statSync(p).mtimeMs > 60 * 60 * 1000) fs.rmSync(p, { recursive: true, force: true });
+    } catch {}
+  }
+} catch {}
 
 const PORT = Number(process.env.PORT) || 4300;
 const HOST = process.env.HOST || '127.0.0.1';
+
+const intEnv = (name, fallback, min = 0) => {
+  const value = Number(process.env[name]);
+  return Number.isInteger(value) && value >= min ? value : fallback;
+};
+// One export at a time on a shared 2-vCPU box: a small bounded FIFO.
+const MAX_QUEUE = intEnv('EXPORT_MAX_QUEUE', 5);
+const MAX_PER_CLIENT = intEnv('EXPORT_MAX_PER_CLIENT', 1, 1);
+const MAX_PER_HOUR = intEnv('EXPORT_MAX_PER_HOUR', 10, 1);
+const TIMEOUT_MS = intEnv('EXPORT_TIMEOUT_MS', 5 * 60 * 1000, 1);
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const HOUR = 60 * 60 * 1000;
+const RETENTION_MS = 30 * 60 * 1000;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -47,13 +66,18 @@ const MIME = {
 };
 
 const jobs = new Map();
+const queue = [];
+// clientKey -> { active: ids of that client's running and queued jobs,
+//               times: accepted export timestamps in the last rolling hour }.
+const clients = new Map();
+let running = null;
 
 function send(res, code, body, headers = {}) {
   res.writeHead(code, { 'Cache-Control': 'no-store', ...headers });
   res.end(body);
 }
-function sendJSON(res, code, obj) {
-  send(res, code, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8' });
+function sendJSON(res, code, obj, headers = {}) {
+  send(res, code, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', ...headers });
 }
 
 function readBody(req, limit = 32 * 1024) {
@@ -123,28 +147,113 @@ function filenameFor(cfg) {
   return `blubbles-${s}-${f}-${c}-${cfg.size}.${FORMATS[cfg.format].ext}`;
 }
 
-async function handleExport(req, res) {
-  let raw;
-  try { raw = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: 'Bad JSON' }); }
-  let cfg;
-  try { cfg = safeConfig(raw); } catch (e) { return sendJSON(res, 400, { error: e.message }); }
+function normalizeAddress(value) {
+  const address = String(value || '').trim();
+  if (!address) return 'unknown';
+  // Browsers reach a local server over IPv4-mapped sockets; one client, one key.
+  return (address.startsWith('::ffff:') ? address.slice(7) : address).slice(0, 128);
+}
 
-  const id = crypto.randomUUID();
-  const dir = path.join(WORK, id);
-  const job = {
-    id, cfg, state: 'rendering', progress: 0, message: 'Setting up', createdAt: Date.now(),
-    url: `/api/jobs/${id}/file`, filename: filenameFor(cfg), bytes: 0, frames: 0,
-  };
-  jobs.set(id, job);
-  sendJSON(res, 202, { id });
+// CF-Connecting-IP is only a client identity when Caddy has overwritten it and
+// the deployment explicitly says so. Otherwise the socket address is the truth.
+function clientKey(req) {
+  if (TRUST_PROXY) {
+    const header = req.headers['cf-connecting-ip'];
+    const value = Array.isArray(header) ? header[0] : header;
+    if (typeof value === 'string' && value.trim()) return normalizeAddress(value);
+  }
+  return normalizeAddress(req.socket.remoteAddress);
+}
+
+function readClient(key, now) {
+  const entry = clients.get(key);
+  if (!entry) return null;
+  entry.times = entry.times.filter((time) => now - time < HOUR);
+  for (const id of entry.active) {
+    if (!jobs.has(id)) entry.active.delete(id);
+  }
+  if (entry.active.size === 0 && entry.times.length === 0) {
+    clients.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function tooMany(res, message, retryAfter) {
+  const seconds = Math.max(1, Math.ceil(retryAfter));
+  sendJSON(res, 429, { error: message }, { 'Retry-After': String(seconds) });
+}
+
+function releaseClient(job) {
+  const entry = clients.get(job.clientKey);
+  if (entry) entry.active.delete(job.id);
+}
+
+function deleteJob(job) {
+  jobs.delete(job.id);
+  const index = queue.indexOf(job.id);
+  if (index !== -1) queue.splice(index, 1);
+  clearTimeout(job.cleanupTimer);
+  if (job.state === 'rendering') {
+    job.deleted = true;
+    job.controller?.abort();
+  }
+  releaseClient(job);
+  fs.rmSync(job.dir, { recursive: true, force: true });
+}
+
+function scheduleCleanup(job) {
+  job.cleanupTimer = setTimeout(() => {
+    const current = jobs.get(job.id);
+    if (!current) return;
+    // Never pull the directory out from under a live render; its timeout owns that.
+    if (current.state === 'rendering') {
+      scheduleCleanup(current);
+      return;
+    }
+    deleteJob(current);
+  }, RETENTION_MS);
+  job.cleanupTimer.unref();
+}
+
+function startNext() {
+  while (!running && queue.length) {
+    const job = jobs.get(queue.shift());
+    if (!job) continue;
+    running = job;
+    setImmediate(() => runJob(job));
+  }
+}
+
+function runJob(job) {
+  if (job.deleted || jobs.get(job.id) !== job) {
+    if (running === job) running = null;
+    startNext();
+    return;
+  }
+
+  job.state = 'rendering';
+  job.progress = 0;
+  job.message = 'Setting up';
+  job.startedAt = Date.now();
+  const controller = new AbortController();
+  job.controller = controller;
+  job.timeoutTimer = setTimeout(() => {
+    if (job.state !== 'rendering') return;
+    job.timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  job.timeoutTimer.unref();
 
   (async () => {
     try {
       job.message = 'Rendering frames';
-      const result = await exportAnimation(cfg, dir, (p) => {
+      const result = await exportAnimation(job.cfg, job.dir, (p) => {
+        if (job.deleted || job.timedOut) return;
         job.progress = Math.min(0.93, p * 0.93);
         if (p > 0.9) job.message = 'Encoding';
-      });
+      }, { signal: controller.signal });
+      if (job.deleted || controller.signal.aborted) return;
       job.progress = 1;
       job.state = 'done';
       job.message = 'Ready';
@@ -152,20 +261,81 @@ async function handleExport(req, res) {
       job.frames = result.frames;
       job.file = result.file;
     } catch (err) {
-      job.state = 'error';
-      job.message = err.message?.split('\n')[0] || 'Export failed';
-      console.error('[export]', id, err);
+      if (!job.deleted) {
+        job.state = 'error';
+        job.message = job.timedOut
+          ? 'This export took too long and was stopped. Try a smaller size.'
+          : err.message?.split('\n')[0] || 'Export failed';
+        console.error('[export]', job.id, err);
+      }
+      fs.rmSync(job.dir, { recursive: true, force: true });
+    } finally {
+      clearTimeout(job.timeoutTimer);
+      job.controller = null;
+      if (running === job) running = null;
+      releaseClient(job);
+      startNext();
     }
   })();
-
-  setTimeout(() => {
-    const j = jobs.get(id);
-    if (j && Date.now() - j.createdAt > 30 * 60 * 1000) {
-      jobs.delete(id);
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  }, 30 * 60 * 1000).unref();
 }
+
+async function handleExport(req, res) {
+  let raw;
+  try { raw = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { error: 'Bad JSON' }); }
+  let cfg;
+  try { cfg = safeConfig(raw); } catch (e) { return sendJSON(res, 400, { error: e.message }); }
+
+  const key = clientKey(req);
+  const now = Date.now();
+  const client = readClient(key, now);
+  if (client && client.active.size >= MAX_PER_CLIENT) {
+    return tooMany(res, 'You already have an export in progress. Wait for it to finish before starting another.', 30);
+  }
+  if (client && client.times.length >= MAX_PER_HOUR) {
+    const wait = (client.times[0] + HOUR - now) / 1000;
+    return tooMany(res, 'You have reached the limit of exports for this hour. Try again later.', wait);
+  }
+  if (running && queue.length >= MAX_QUEUE) {
+    return tooMany(res, 'The export queue is full right now. Please try again in a moment.', 30);
+  }
+
+  const id = crypto.randomUUID();
+  const job = {
+    id, cfg, clientKey: key, state: 'queued', progress: 0, message: 'Waiting for your turn',
+    createdAt: now, dir: path.join(WORK, id), url: `/api/jobs/${id}/file`,
+    filename: filenameFor(cfg), bytes: 0, frames: 0, controller: null, deleted: false, timedOut: false,
+  };
+  jobs.set(id, job);
+
+  let entry = clients.get(key);
+  if (!entry) {
+    entry = { times: [], active: new Set() };
+    clients.set(key, entry);
+  }
+  entry.times.push(now);
+  entry.active.add(id);
+
+  scheduleCleanup(job);
+  sendJSON(res, 202, { id });
+  if (running) queue.push(id);
+  else {
+    running = job;
+    setImmediate(() => runJob(job));
+  }
+}
+
+// Drop idle clients whose rolling hour has passed so the map cannot grow forever.
+const clientSweep = setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of clients) {
+    entry.times = entry.times.filter((time) => now - time < HOUR);
+    for (const id of entry.active) {
+      if (!jobs.has(id)) entry.active.delete(id);
+    }
+    if (entry.active.size === 0 && entry.times.length === 0) clients.delete(key);
+  }
+}, 10 * 60 * 1000);
+clientSweep.unref();
 
 function serveFile(res, file, downloadName, cache = 'no-store') {
   if (!file || !fs.existsSync(file)) return sendJSON(res, 404, { error: 'Not found' });
@@ -292,8 +462,7 @@ const server = http.createServer(async (req, res) => {
           return serveFile(res, job.file, job.filename);
         }
         if (req.method === 'DELETE') {
-          jobs.delete(job.id);
-          fs.rmSync(path.join(WORK, job.id), { recursive: true, force: true });
+          deleteJob(job);
           return sendJSON(res, 200, { ok: true });
         }
         return sendJSON(res, 200, {
