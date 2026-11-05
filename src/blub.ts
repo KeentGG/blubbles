@@ -31,12 +31,13 @@ import type {
 } from './sdk/moments.js';
 import { createStyleTransition } from './internal/style-transition.js';
 import type { StyleTransition, ViewStyle } from './internal/style-transition.js';
-import { autoEye } from './palette.js';
+import { autoEye, autoPaper } from './palette.js';
 import { colorHex, requireColor, requireFace, requireShape } from './resolve.js';
 import { clayEqual, mergeClay, normalizeClay } from './sdk/clay.js';
 import type { ClayOptions, ClaySettings } from './sdk/clay.js';
 import {
   STATUS_STATES,
+  requireDepth,
   requireFinish,
   requireStatus,
   validateCommand,
@@ -72,8 +73,8 @@ export interface BlubOptions {
   /** Clay intensity: number shorthand or { highlight, shadow, light }. */
   clay?: number | ClayOptions;
   /**
-   * Thickness of the 3D body turn, in body units. Default `0` keeps the flat
-   * outline; `0.6` makes the whole shape turn with the gaze while still rendering flat.
+   * Turn strength of the 3D body outline. Default `0` keeps the flat outline;
+   * `0.6` makes the whole shape turn fully with the gaze while still rendering flat.
    */
   depth?: number;
   /** Eye cut-out colour, or `'auto'` (default) to contrast with the body. */
@@ -107,7 +108,7 @@ export interface Blub {
   /** Last rendered time in seconds. */
   readonly time: number;
   /**
-   * Change any subset of shape, face, colour, finish, clay, eye or paper.
+   * Change any subset of shape, face, colour, finish, clay, eye, paper or depth.
    * `{ duration }` overrides the instance transition for this call; 0 is instant.
    */
   set(options: BlubSetOptions, options2?: { duration?: number }): void;
@@ -242,10 +243,7 @@ export function createBlub(target: Element | string, options: BlubOptions = {}):
   if (!finite(size) || size <= 0) {
     throw new TypeError(`size must be a positive number, got ${JSON.stringify(options.size)}.`);
   }
-  const depth = options.depth ?? 0;
-  if (!finite(depth) || depth < 0) {
-    throw new TypeError(`depth must be a finite, non-negative number, got ${JSON.stringify(options.depth)}.`);
-  }
+  const depth = requireDepth(options.depth ?? 0);
   const clock = options.clock ?? 'auto';
   if (clock !== 'auto' && clock !== 'manual') {
     throw new TypeError(`clock must be "auto" or "manual", got ${JSON.stringify(clock)}.`);
@@ -270,12 +268,12 @@ export function createBlub(target: Element | string, options: BlubOptions = {}):
   let eyeSpec: 'auto' | Color = options.eye ?? 'auto';
   let paperSpec: 'auto' | Color = options.paper ?? 'auto';
 
-  const resolveAux = (spec: 'auto' | Color, color: string): string =>
-    spec === 'auto' ? autoEye(color) : colorHex(requireColor(spec));
+  const resolveAux = (spec: 'auto' | Color, color: string, auto = autoEye): string =>
+    spec === 'auto' ? auto(color) : colorHex(requireColor(spec));
 
   const targetStyle = (): ViewStyle => ({
     color: targetColor,
-    paper: resolveAux(paperSpec, targetColor),
+    paper: resolveAux(paperSpec, targetColor, autoPaper),
     eye: resolveAux(eyeSpec, targetColor),
     finish: targetFinish,
     clay: targetClay,
@@ -650,6 +648,7 @@ export function createBlub(target: Element | string, options: BlubOptions = {}):
     const nextFinish = next.finish === undefined ? undefined : requireFinish(next.finish);
     const nextColor = next.color === undefined ? undefined : colorHex(requireColor(next.color));
     const nextClay = next.clay === undefined ? targetClay : mergeClay(targetClay, next.clay);
+    const nextDepth = next.depth === undefined ? undefined : requireDepth(next.depth);
     const nextEye = next.eye === undefined ? eyeSpec : next.eye;
     const nextPaper = next.paper === undefined ? paperSpec : next.paper;
     // Validate eye/paper before mutating anything.
@@ -662,6 +661,7 @@ export function createBlub(target: Element | string, options: BlubOptions = {}):
     if (nextFinish !== undefined) coreOptions.finish = nextFinish;
     if (next.accessories !== undefined) coreOptions.accessories = next.accessories;
     if (nextColor !== undefined) coreOptions.color = nextColor as Color;
+    if (nextDepth !== undefined) coreOptions.depth = nextDepth;
 
     if (nextColor !== undefined) targetColor = nextColor;
     if (nextFinish !== undefined) targetFinish = nextFinish;

@@ -1,8 +1,10 @@
-// 3D body turn: rest identity, depth-off parity, full-spin finiteness, frame
-// purity and a slow yaw sweep that must not pop.
+// 3D body turn: rest identity, depth-off parity, turn strength rising across the
+// slider, full-spin finiteness, frame purity and a slow yaw sweep that must not pop.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { turnRadii } from '../dist/geometry/turn.js';
+import { createBlubModel } from '../dist/internal/model.js';
+import { createBlubCore } from '../dist/sdk/core.js';
 import {
   BlubEngine,
   EXPRESSION_BY_ID,
@@ -61,6 +63,24 @@ test('depth 0 leaves the whole sample byte-identical', () => {
   assert.equal(JSON.stringify(engine(0)), JSON.stringify(engine(undefined)));
 });
 
+test('set depth turns the body live, returns to the flat frame at 0, and validates', () => {
+  const model = createBlubModel({ shape: 'triangle', face: 'happy', color: 'blue' });
+  model.look({ yaw: 11, pitch: -7 }, 0);
+  const core = createBlubCore(model, { status: 'idle' });
+  const flat = JSON.stringify(model.sample(0.9));
+  core.set({ depth: 0.6 });
+  assert.notEqual(JSON.stringify(model.sample(0.9)), flat);
+  core.set({ depth: 0 });
+  assert.equal(JSON.stringify(model.sample(0.9)), flat);
+  for (const bad of [-0.1, Number.NaN, Infinity, '0.6']) {
+    assert.throws(
+      () => core.set({ depth: bad }),
+      /depth must be a finite, non-negative number/,
+      `depth ${String(bad)} should be rejected`,
+    );
+  }
+});
+
 test('turned radii stay finite and positive across a full 360 yaw', () => {
   for (const shape of SHAPES) {
     for (let yaw = -180; yaw <= 180; yaw += 5) {
@@ -107,5 +127,33 @@ test('a slow yaw sweep has no large jump between adjacent frames', () => {
       }
       previous = current;
     }
+  }
+});
+
+test('depth is turn strength: the outline change rises strictly across the slider', () => {
+  const depths = [0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1];
+  const gaze = { yaw: 16, pitch: 13, roll: 0 };
+  for (const id of ['triangle', 'cloud']) {
+    const shape = SHAPE_BY_ID.get(id);
+    const changes = depths.map((depth) => {
+      const out = turnRadii(shape.radii, gaze, depth);
+      let max = 0;
+      for (let i = 0; i < out.length; i++) {
+        max = Math.max(max, Math.abs(out[i] - shape.radii[i]));
+      }
+      return max;
+    });
+    for (let i = 1; i < changes.length; i++) {
+      assert.ok(
+        changes[i] > changes[i - 1],
+        `${id}: depth ${depths[i]} changes the outline by ${changes[i]}, ` +
+          `not more than depth ${depths[i - 1]} (${changes[i - 1]})`,
+      );
+    }
+    assert.ok(
+      changes[0] < 0.25 * changes[changes.length - 1],
+      `${id}: depth 0.05 changes the outline by ${changes[0]}, ` +
+        `not under a quarter of depth 1 (${changes[changes.length - 1]})`,
+    );
   }
 });

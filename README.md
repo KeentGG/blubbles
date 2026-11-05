@@ -24,7 +24,8 @@ If port 4300 is busy: `PORT=4310 npm start`. To use it from another device on yo
 
 ## What you can do
 
-- Pick one of 8 bodies, 16 faces and 12 colours, or type any hex colour.
+- Pick one of 8 bodies, 16 faces and 3 palettes of 16 colours, or type any hex colour.
+- Type a seed, or press Surprise me, to get a blub you can share as a short link.
 - Switch between Clay (soft gradient) and Flat (solid) finishes.
 - Preview on Paper, Ink, or a checkerboard that shows real transparency.
 - The bot follows your cursor, blinks, breathes, and drifts. 15 moves are playable from the strip under the stage.
@@ -410,6 +411,45 @@ Measured on this machine (Node 24 for import/frame cost, Chrome via
 Run `npm run bench` for the engine frame cost; `npm run verify:dom` also runs the SDK,
 leak and 50-blub perf checks in Chrome.
 
+## Seeded blubs
+
+Give any stable ID a blub. `blubFromSeed` only decides what to draw and returns plain options, so it needs no browser, and the same seed draws the same blub in the browser, in Node and in the Studio.
+
+```js
+import { createBlub, blubFromSeed } from 'blubbles';
+
+createBlub('#avatar', blubFromSeed('user-42'));
+```
+
+```js
+import { renderBlubSVG, blubFromSeed } from 'blubbles/engine';
+
+const svg = renderBlubSVG(blubFromSeed('user-42', { palette: 'marshmallow' }));
+```
+
+Use an opaque ID or a hash, not an email, because a seed can end up in a URL. A missing or empty seed throws, so one absent ID can't quietly give everyone the same blub.
+
+Every field is optional:
+
+| Option | What it does | Default |
+| --- | --- | --- |
+| `palette` | `'gumdrop'`, `'marshmallow'` or `'kiln'` | `'gumdrop'` |
+| `shapes`, `faces`, `finishes` | One value, or a list to pick from | All shapes, friendly faces, `'clay'` |
+| `colors` | One colour, a list, or `'any'` for a random hex. Drawn exactly, and replaces `palette` | The palette |
+| `accessories` | What it may wear. `[]` wears nothing | Everything |
+| `accessoryChance` | Chance of wearing something in each slot, 0 to 1 | `0.3` |
+| `vary` | Small seeded differences in tint and light | `true` |
+| `recipe` | Which frozen set of defaults to draw with | `1` |
+
+- List order and duplicates don't matter.
+- Changing one list never changes another field. Adding a colour to your list moves only the seeds that colour wins.
+- An empty list for `shapes`, `faces` or `colors` leaves that field out of the result.
+- Default faces leave out angry, sad and scared, because an avatar is a face someone keeps. Pass `faces` to allow them.
+- `blubsFromSeeds(seeds, pools)` does a batch, and each result equals the single call.
+- `PALETTES` lists the palettes and their colour names.
+
+Each recipe's lists are frozen, so new faces or colours arrive in a new recipe and a stored seed keeps drawing the same blub. If you store seeds, store the `recipe` number from the result too.
+
 ## Accessories
 
 A blub can wear one thing each on its head, neck and lip: `hat`, `tie` or `bowtie`, and
@@ -475,6 +515,7 @@ src/catalog/           shapes, colours, expressions, states and poses (data only
 src/engine/            BlubEngine, morph clocks, eyes, body, decorations, ambient motion
 src/render/svg.ts      sample -> standalone SVG string (raw layer only)
 src/palette.ts         palette and the autoEye contrast rule
+src/seed.ts            blubFromSeed: seeds to blub options, with frozen recipes
 src/names.ts           English ids, legacy French ids, colour lookup
 src/sdk/commands.ts    vocabulary, command union, validation, commandSchema
 src/sdk/core.ts        status/action queue, promises and events (DOM-free)

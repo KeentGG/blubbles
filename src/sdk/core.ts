@@ -11,6 +11,7 @@ import {
   requireAction,
   requireFinish,
   requireStatus,
+  requireDepth,
 } from './commands.js';
 import { requireColor, requireFace, requireShape } from '../resolve.js';
 import type {
@@ -182,10 +183,13 @@ export function createBlubCore(model: BlubModel, options: BlubCoreOptions = {}):
 
   function set(options: BlubSetOptions): void {
     assertAlive();
+    // Validate the turn before any other field mutates.
+    const depth = options.depth === undefined ? undefined : requireDepth(options.depth);
     if (options.shape !== undefined) model.setShape(requireShape(options.shape), time);
     if (options.face !== undefined) model.setFace(requireFace(options.face), time);
     if (options.color !== undefined) model.setColor(requireColor(options.color));
     if (options.finish !== undefined) model.setFinish(requireFinish(options.finish));
+    if (depth !== undefined) model.setDepth(depth);
     if (options.accessories !== undefined) {
       model.setAccessories(normalizeAccessories(options.accessories), time);
     }

@@ -50,7 +50,45 @@ export type ColorName =
   | 'blue'
   | 'purple'
   | 'pink'
-  | 'grey';
+  | 'grey'
+  | 'coral'
+  | 'lemon'
+  | 'lime'
+  | 'sky'
+  | 'indigo'
+  | 'rose'
+  | 'strawberry'
+  | 'blush'
+  | 'peach'
+  | 'apricot'
+  | 'butter'
+  | 'pistachio'
+  | 'mint'
+  | 'seafoam'
+  | 'powder'
+  | 'periwinkle'
+  | 'lavender'
+  | 'lilac'
+  | 'bubblegum'
+  | 'vanilla'
+  | 'cocoa'
+  | 'dove'
+  | 'rust'
+  | 'terracotta'
+  | 'ochre'
+  | 'sand'
+  | 'olive'
+  | 'moss'
+  | 'sage'
+  | 'pine'
+  | 'teal'
+  | 'slate'
+  | 'denim'
+  | 'plum'
+  | 'mulberry'
+  | 'adobe'
+  | 'walnut'
+  | 'charcoal';
 export type Color = ColorName | `#${string}`;
 
 /** Pickers can use these directly; they are engine ids, in engine order. */
@@ -105,6 +143,8 @@ export interface BlubSetOptions {
   finish?: Finish;
   /** Clay intensity: number shorthand or partial { highlight, shadow, light }. */
   clay?: number | ClayOptions;
+  /** Turn strength of the 3D body outline. 0 keeps the flat outline; 0.6 is the full turn. */
+  depth?: number;
   /** Eye cut-out colour, or 'auto'. */
   eye?: 'auto' | Color;
   /** Paper/body-underfill colour, or 'auto'. */
@@ -311,6 +351,14 @@ export interface BlubEvents {
 export function requireFinish(value: unknown): Finish {
   if (value === 'clay' || value === 'flat') return value;
   throw unknown('finish', value, ['clay', 'flat']);
+}
+
+/** The 3D body turn takes the same values createBlub does: finite and non-negative. */
+export function requireDepth(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new TypeError(`depth must be a finite, non-negative number, got ${JSON.stringify(value)}.`);
+  }
+  return value;
 }
 
 export function requireAction(value: unknown): Action {

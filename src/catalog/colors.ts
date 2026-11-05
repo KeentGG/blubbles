@@ -1,4 +1,5 @@
-// Colour catalog: the twelve named engine colours. Hex values are data only.
+// Colour catalog: every named engine colour. Hex values are data only.
+// Palettes group these names; see palettes.ts.
 export interface Color {
   id: string;
   hex: string;
@@ -17,6 +18,44 @@ export const COLORS: Color[] = [
   { id: 'pink', hex: '#e152b0' },
   { id: 'grey', hex: '#a3a3a3' },
   { id: 'cream', hex: '#f1efe9' },
+  { id: 'coral', hex: '#ff7a5c' },
+  { id: 'lemon', hex: '#f7dc3e' },
+  { id: 'lime', hex: '#a3d62f' },
+  { id: 'sky', hex: '#45c1f5' },
+  { id: 'indigo', hex: '#5a5fe0' },
+  { id: 'rose', hex: '#f4587f' },
+  { id: 'strawberry', hex: '#ff9fb0' },
+  { id: 'blush', hex: '#ffc4d0' },
+  { id: 'peach', hex: '#ffbd9b' },
+  { id: 'apricot', hex: '#ffd39a' },
+  { id: 'butter', hex: '#fff0a3' },
+  { id: 'pistachio', hex: '#d3eda0' },
+  { id: 'mint', hex: '#a8ecb9' },
+  { id: 'seafoam', hex: '#97e3ea' },
+  { id: 'powder', hex: '#aedcff' },
+  { id: 'periwinkle', hex: '#a8bcff' },
+  { id: 'lavender', hex: '#ceb2ff' },
+  { id: 'lilac', hex: '#efb6ee' },
+  { id: 'bubblegum', hex: '#ff9fd8' },
+  { id: 'vanilla', hex: '#f7ead6' },
+  { id: 'cocoa', hex: '#d9b8a3' },
+  { id: 'dove', hex: '#d5d8e2' },
+  { id: 'rust', hex: '#a8452c' },
+  { id: 'terracotta', hex: '#c9673f' },
+  { id: 'ochre', hex: '#c9962e' },
+  { id: 'sand', hex: '#d6b98c' },
+  { id: 'olive', hex: '#7f8436' },
+  { id: 'moss', hex: '#58734a' },
+  { id: 'sage', hex: '#97aa8c' },
+  { id: 'pine', hex: '#2c5e50' },
+  { id: 'teal', hex: '#2b7f80' },
+  { id: 'slate', hex: '#5a7690' },
+  { id: 'denim', hex: '#3c5a8c' },
+  { id: 'plum', hex: '#6c3f6e' },
+  { id: 'mulberry', hex: '#8f3a5e' },
+  { id: 'adobe', hex: '#c08a84' },
+  { id: 'walnut', hex: '#5e4030' },
+  { id: 'charcoal', hex: '#3f4247' },
 ];
 
 export const COLOR_BY_ID = new Map<string, Color>(COLORS.map((color) => [color.id, color]));

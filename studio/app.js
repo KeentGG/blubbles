@@ -1,12 +1,13 @@
 // Blubbles Studio: live renderer, controls and exports.
 import {
   BlubEngine, SHAPE_BY_ID, EXPRESSION_BY_ID,
-  renderSampleSVG as renderSVG, autoEye, INK, accessoryPartColor,
+  renderSampleSVG as renderSVG, autoEye, autoPaper, INK, accessoryPartColor,
 } from '/dist/engine-entry.js';
 import {
   shapeOptions, faceOptions, colorOptions, moveOptions, wearOptions,
-  parseConfig, configQuery, durationOf, randomConfig, wearColors,
+  parseConfig, configQuery, durationOf, randomSeed, seedConfig, paletteOptions, paletteOf, wearColors,
 } from '/catalog.mjs';
+import { createColorPicker } from './color-picker.js';
 import { SHAPE_LABEL, FACE_LABEL, COLOR_LABEL } from '/dist/names.js';
 import { colorHex } from '/dist/resolve.js';
 import { createBlub } from '/dist/index.js';
@@ -29,9 +30,7 @@ const el = {
   aboutOpen: $('about-open'),
   stage: $('stage'), follow: $('follow-toggle'), play: $('play-toggle'), bg: $('bg-toggle'),
   preview: $('preview'), caption: $('caption'), captionNote: $('caption-note'), moves: $('moves'),
-  wearGrid: $('wear-grid'), wearRows: $('wear-rows'), wearUnify: $('wear-unify'), wearUnifyInput: $('wear-unify-input'), wearUnifyLabel: $('wear-unify-label'), wearEmpty: $('wear-empty'), surprise: $('surprise'), shapeGrid: $('shape-grid'), faceGrid: $('face-grid'), swatchGrid: $('swatch-grid'),
-  colorChip: $('color-chip'), colorLabel: $('color-label'), hex: $('hex-input'),
-  pick: $('pick-color'), nativeColor: $('native-color'), finishNote: $('finish-note'),
+  wearGrid: $('wear-grid'), wearRows: $('wear-rows'), wearUnify: $('wear-unify'), wearUnifyInput: $('wear-unify-input'), wearUnifyLabel: $('wear-unify-label'), wearEmpty: $('wear-empty'), surprise: $('surprise'), shapeGrid: $('shape-grid'), faceGrid: $('face-grid'), seed: $('seed-input'), seedPalette: $('seed-palette'), finishNote: $('finish-note'), depth: $('depth-slider'), depthNote: $('turn-note'),
   exportSummary: $('export-summary'), formatRow: $('format-row'), bgSeg: $('bg-seg'),
   size: $('size-select'), duration: $('duration-select'), fps: $('fps-select'),
   hint: $('format-hint'), exportBtn: $('export-btn'), exportLabel: $('export-label'),
@@ -62,17 +61,16 @@ const state = {
 };
 
 const bodyColor = () => (isHex(state.color) ? state.color.toLowerCase() : colorHex(state.color));
-const colorTitle = () => (isHex(state.color) ? 'Custom' : COLOR_LABEL[state.color] ?? 'Colour');
-const colorSlug = () => (isHex(state.color) ? 'custom' : state.color);
-// The blub's eyes are the same on every backdrop and in every theme: the light paper the
-// studio has always drawn them in. Only the stage behind it changes.
-const stagePaper = () => STAGE_HEX.paper;
+const colorTitle = () => (isHex(state.color) ? COLOR_LABEL[state.colorName] ?? 'Custom' : COLOR_LABEL[state.color] ?? 'Colour');
+const colorSlug = () => (isHex(state.color) ? state.colorName ?? 'custom' : state.color);
+const clayOption = () => (state.light ? { light: state.light } : undefined);
+// Eyes contrast with the body on every backdrop, the same rule the SDK and exports use:
+// dark on pale bodies, the studio's light paper on the rest.
+const stageEye = () => (autoEye(bodyColor()) === INK ? INK : STAGE_HEX.paper);
+const stagePaper = () => (autoEye(bodyColor()) === INK ? autoPaper(bodyColor()) : STAGE_HEX.paper);
 
 /* live stage: one createBlub owns the clock and the SVG */
 const wearList = () => wearColors(state);
-const TONES = ['#1f2233', '#f6f0e4', '#c8324a', '#e0a526', '#1f6b4a', '#2a4fb0'];
-// A mustache is hair first: natural colours, then a couple of loud ones.
-const LIP_TONES = ['#6b4226', '#b5651d', '#a8a59c', '#f6f0e4', '#c8324a', '#2a4fb0'];
 
 function createEngine() {
   const b = new BlubEngine(
@@ -83,19 +81,21 @@ function createEngine() {
   );
   b.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 1 }, 0);
   b.setAccessories(wearList(), 0, true);
+  b.setDepth(state.depth);
   return b;
 }
 
-const initialPaper = stagePaper();
 el.preview.replaceChildren(); // drop the server-drawn first frame
 const stageBlub = createBlub(el.preview, {
   shape: state.shape,
   face: state.face,
   color: state.color,
   finish: state.finish,
+  clay: clayOption(),
+  depth: state.depth,
   accessories: wearList(),
-  paper: initialPaper ?? autoEye(bodyColor()),
-  eye: initialPaper ?? autoEye(bodyColor()),
+  paper: stagePaper(),
+  eye: stageEye(),
   size: 640,
   status: 'idle',
   ariaLabel: 'Live blub preview',
@@ -104,13 +104,19 @@ stageBlub.el.style.width = '100%';
 stageBlub.el.style.height = 'auto';
 
 function syncStageStyle() {
-  const paper = stagePaper() ?? autoEye(bodyColor());
-  stageBlub.set({ paper, eye: paper }, { duration: 0 });
+  stageBlub.set({ paper: stagePaper(), eye: stageEye() }, { duration: 0 });
 }
 
 if (state.follow) stageBlub.follow('pointer', { onLeave: 'wander' });
 else stageBlub.follow(null);
 if (!state.playing) stageBlub.pause();
+
+const bodyPicker = createColorPicker($('body-color'), {
+  label: 'Body colour',
+  palettes: paletteOptions,
+  colors: colorOptions,
+  onPick: ({ id, hex }) => setColor(id ?? hex),
+});
 
 /* ui builders */
 function thumbSVG({ shape, face, uid, wear = wearList() }) {
@@ -121,7 +127,7 @@ function thumbSVG({ shape, face, uid, wear = wearList() }) {
   const s = b.sample(2.18);
   return renderSVG(s, {
     color, size: 120, crop: 124, scale: 158,
-    paper: autoEye(color), clay: state.finish === 'clay', uid, background: null,
+    paper: autoPaper(color), eye: autoEye(color), clay: state.finish === 'clay', uid, background: null,
   });
 }
 
@@ -140,9 +146,6 @@ function buildGrids() {
     </button>`
   )).join('');
 
-  el.swatchGrid.innerHTML = colorOptions.map((o) => (
-    `<button type="button" class="swatch" data-color="${o.id}" style="--c:${o.hex}" title="${o.label} ${o.hex}" aria-label="${o.label}"></button>`
-  )).join('');
 
   el.wearGrid.innerHTML = wearOptions.map((o) => (
     `<button type="button" class="option" data-wear="${o.id}" aria-pressed="false" aria-label="${o.label}">
@@ -198,30 +201,48 @@ function wearColorRows() {
   return rows;
 }
 let wearRowsKey = '';
+let wearPickers = new Map();
+let openWearSlot = null;
 function syncWearColors() {
   const rows = wearColorRows();
-  // The default swatch says what it does: black on most bodies, cream on a very dark one.
+  // Auto says what it does: black on most bodies, cream on a very dark one.
   const lipDefault = accessoryPartColor({ color: 'lip', shade: 0 }, bodyColor()) === '#000000' ? 'Black' : 'Cream';
   const key = rows.map((r) => `${r.slot}:${r.label}`).join('|') + lipDefault;
   if (key !== wearRowsKey) {
     wearRowsKey = key;
-    el.wearRows.innerHTML = rows.map((r) => {
-      const isLip = r.slot === 'lip';
-      const swatches = (isLip ? LIP_TONES : TONES).map((hex) => (
-        `<button type="button" class="tone-btn" data-tone="${hex}" style="--c:${hex}" aria-label="${r.label} colour ${hex}"></button>`
-      )).join('');
-      return `<div class="wear-color">
-        <span class="label" id="tone-${r.slot}">${r.label}</span>
-        <div class="tone-row" role="group" aria-labelledby="tone-${r.slot}" data-tone-slot="${r.slot}">
-          <button type="button" class="tone-btn" data-tone="auto" title="${isLip ? 'The default mustache colour' : 'Picked from the body colour'}">${isLip ? lipDefault : 'Auto'}</button>${swatches}
-        </div>
-      </div>`;
-    }).join('');
+    el.wearRows.innerHTML = rows.map((r) => `
+      <details class="wear-color" name="wear-color" data-tone-slot="${r.slot}"${r.slot === openWearSlot ? ' open' : ''}>
+        <summary>
+          <span class="label">${r.label}</span>
+          <span class="wear-value"><span class="cp-chip" aria-hidden="true"></span><span class="wear-value-name"></span></span>
+        </summary>
+        <div class="wear-picker"></div>
+      </details>`).join('');
+    wearPickers = new Map(rows.map((r) => {
+      const row = el.wearRows.querySelector(`[data-tone-slot="${r.slot}"]`);
+      row.addEventListener('toggle', () => {
+        if (row.open) openWearSlot = r.slot;
+        else if (openWearSlot === r.slot) openWearSlot = null;
+      });
+      return [r.slot, createColorPicker(row.querySelector('.wear-picker'), {
+        label: r.label,
+        palettes: paletteOptions,
+        colors: colorOptions,
+        auto: r.slot === 'lip'
+          ? { label: lipDefault, title: 'The default mustache colour' }
+          : { label: 'Auto', title: 'Picked from the body colour' },
+        onPick: ({ hex }) => setTone(r.slot, hex ?? 'auto'),
+      })];
+    }));
   }
   for (const r of rows) {
-    el.wearRows.querySelectorAll(`[data-tone-slot="${r.slot}"] [data-tone]`).forEach((b) => {
-      b.classList.toggle('is-on', b.dataset.tone === (r.value ?? 'auto'));
-    });
+    const picker = wearPickers.get(r.slot);
+    picker.set(r.value);
+    const row = el.wearRows.querySelector(`[data-tone-slot="${r.slot}"]`);
+    const chip = row.querySelector('.wear-value .cp-chip');
+    chip.style.background = picker.hex ?? '';
+    chip.classList.toggle('is-auto', !picker.hex);
+    row.querySelector('.wear-value-name').textContent = picker.label;
   }
   const head = wornIn('head');
   const neck = wornIn('neck');
@@ -234,17 +255,15 @@ function syncWearColors() {
 function syncSelection() {
   document.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('is-on', b.dataset.shape === state.shape));
   document.querySelectorAll('[data-face]').forEach((b) => b.classList.toggle('is-on', b.dataset.face === state.face));
-  document.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('is-on', b.dataset.color === state.color));
+  bodyPicker.set(state.color, state.colorName);
+  if (document.activeElement !== el.seed) el.seed.value = state.seed ?? '';
+  el.seedPalette.textContent = paletteOptions.find((p) => p.id === state.palette).label;
   document.querySelectorAll('[data-wear]').forEach((b) => {
     const on = state.wear.includes(b.dataset.wear);
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   });
   syncWearColors();
-  el.colorChip.style.background = bodyColor();
-  el.colorLabel.textContent = colorTitle();
-  if (document.activeElement !== el.hex) el.hex.value = bodyColor().toUpperCase();
-  el.nativeColor.value = bodyColor();
 }
 
 function syncCaption() {
@@ -260,6 +279,11 @@ function syncMoves() {
 function syncFinish() {
   document.querySelectorAll('[data-finish]').forEach((b) => b.classList.toggle('is-on', b.dataset.finish === state.finish));
   el.finishNote.textContent = state.finish === 'clay' ? 'Clay adds the light.' : 'Flat and graphic.';
+}
+
+function syncTurn() {
+  el.depth.value = String(state.depth);
+  el.depthNote.textContent = state.depth === 0 ? 'The body stays flat.' : 'How far the whole body turns.';
 }
 
 function syncBg() {
@@ -302,6 +326,7 @@ function scheduleSync() {
     syncSelection();
     syncCaption();
     syncFinish();
+    syncTurn();
     refreshThumbs();
     syncURL();
   });
@@ -310,6 +335,7 @@ function scheduleSync() {
 /* actions */
 function setShape(id) {
   if (!SHAPE_BY_ID.has(id)) return;
+  state.seed = null;
   stopMoment('Stopped');
   state.shape = id;
   stageBlub.set({ shape: id });
@@ -317,6 +343,7 @@ function setShape(id) {
 }
 function setFace(id) {
   if (!EXPRESSION_BY_ID.has(id)) return;
+  state.seed = null;
   stopMoment('Stopped');
   state.face = id;
   stageBlub.set({ face: id });
@@ -325,12 +352,17 @@ function setFace(id) {
 function setColor(value) {
   if (value !== 'custom' && !isHex(value) && !colorOptions.some((c) => c.id === value)) return;
   stopMoment('Stopped');
+  state.seed = null;
+  state.colorName = null;
   state.color = value === 'custom' ? bodyColor() : value;
+  // Picking a colour from a palette makes it the palette seeds draw from.
+  if (!isHex(value) && value !== 'custom') state.palette = paletteOf(value);
   stageBlub.set({ color: state.color }, { duration: 0 });
   syncStageStyle();
   scheduleSync();
 }
 function toggleWear(id) {
+  state.seed = null;
   stopMoment('Stopped');
   const on = state.wear.includes(id);
   const slot = wearOptions.find((o) => o.id === id).slot;
@@ -340,6 +372,7 @@ function toggleWear(id) {
   scheduleSync();
 }
 function setTone(slot, value) {
+  state.seed = null;
   stopMoment('Stopped');
   const hex = value === 'auto' ? null : value;
   if (slot === 'all' || (state.unify && slot !== 'lip')) state.tone = hex;
@@ -348,6 +381,7 @@ function setTone(slot, value) {
   scheduleSync();
 }
 function setUnify(on) {
+  state.seed = null;
   stopMoment('Stopped');
   if (on) {
     // Nothing should jump: the shared colour starts as the one already showing.
@@ -362,9 +396,15 @@ function setUnify(on) {
   scheduleSync();
 }
 function setFinish(value) {
+  state.seed = null;
   stopMoment('Stopped');
   state.finish = value === 'flat' ? 'flat' : 'clay';
   stageBlub.set({ finish: state.finish });
+  scheduleSync();
+}
+function setDepth(value) {
+  state.depth = clamp(value, 0, 1);
+  stageBlub.set({ depth: state.depth });
   scheduleSync();
 }
 
@@ -431,50 +471,43 @@ el.faceGrid.addEventListener('click', (e) => {
   const b = e.target.closest('[data-face]');
   if (b) setFace(b.dataset.face);
 });
-el.swatchGrid.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-color]');
-  if (b) setColor(b.dataset.color);
-});
 el.wearGrid.addEventListener('click', (e) => {
   const b = e.target.closest('[data-wear]');
   if (b) toggleWear(b.dataset.wear);
 });
 el.wearUnifyInput.addEventListener('change', () => setUnify(el.wearUnifyInput.checked));
-el.wearRows.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tone]');
-  if (b) setTone(b.closest('[data-tone-slot]').dataset.toneSlot, b.dataset.tone);
-});
 el.moves.addEventListener('click', (e) => {
   const b = e.target.closest('[data-move]');
   if (b) playMove(b.dataset.move);
 });
 
 document.querySelectorAll('[data-finish]').forEach((b) => b.addEventListener('click', () => setFinish(b.dataset.finish)));
+el.depth.addEventListener('input', () => setDepth(Number(el.depth.value)));
 
-el.pick.addEventListener('click', () => {
-  if (typeof el.nativeColor.showPicker === 'function') {
-    try { el.nativeColor.showPicker(); } catch { el.nativeColor.click(); }
-  } else el.nativeColor.click();
+// A seed sets the whole blub at once, exactly as the SDK and API draw it.
+function applySeed(seed) {
+  stopMoment('Stopped');
+  Object.assign(state, seedConfig(seed, state.palette));
+  stageBlub.set(
+    { shape: state.shape, face: state.face, color: state.color, finish: state.finish, depth: state.depth, accessories: wearList(), clay: clayOption() },
+    { duration: 0 },
+  );
+  syncStageStyle();
+  scheduleSync();
+}
+
+el.seed.addEventListener('change', () => {
+  const seed = el.seed.value.trim();
+  if (seed) applySeed(seed);
+  else el.seed.value = state.seed ?? '';
 });
-el.nativeColor.addEventListener('input', () => setColor(el.nativeColor.value.toLowerCase()));
-el.hex.addEventListener('input', () => {
-  let v = el.hex.value.trim();
-  if (!v.startsWith('#')) v = `#${v}`;
-  if (isHex(v)) setColor(v.toLowerCase());
-});
-el.hex.addEventListener('blur', () => {
-  if (!isHex(el.hex.value)) el.hex.value = bodyColor().toUpperCase();
-});
-el.hex.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') el.hex.blur();
+el.seed.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') el.seed.blur();
 });
 
 el.surprise.addEventListener('click', () => {
   stopMoment('Stopped');
-  const r = randomConfig();
-  setShape(r.shape);
-  setFace(r.face);
-  setColor(r.color);
+  applySeed(randomSeed());
   const pool = moveOptions.filter((m) => m.id !== 'idle');
   playMove(pool[Math.floor(Math.random() * pool.length)].id);
 });
@@ -634,6 +667,8 @@ async function startExport() {
     face: state.face,
     color: state.color,
     finish: state.finish,
+    depth: state.depth,
+    light: state.light,
     wear: state.wear,
     unify: state.unify,
     tone: state.tone,
@@ -708,7 +743,8 @@ function exportBackground() {
 }
 function stillSVG(size) {
   const bg = exportBackground();
-  const paper = bg ?? autoEye(bodyColor());
+  const paper = bg ?? autoPaper(bodyColor());
+  const eye = bg ?? autoEye(bodyColor());
   const b = createEngine();
   b.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 0 }, 0);
   let sampleTime;
@@ -721,7 +757,7 @@ function stillSVG(size) {
   const s = b.sample(sampleTime);
   return renderSVG(s, {
     color: bodyColor(), size, crop: 124, scale: 158,
-    paper, clay: state.finish === 'clay', uid: 'still', background: bg,
+    paper, eye, clay: state.finish === 'clay', clayLight: state.light ?? undefined, uid: 'still', background: bg,
   });
 }
 function filename(ext) {
@@ -1004,6 +1040,7 @@ syncBg();
 syncFollow();
 syncPlay();
 syncFinish();
+syncTurn();
 syncSelection();
 syncCaption();
 syncExport();

@@ -1,6 +1,10 @@
 // Public entry point: createBlub plus the vocabulary, commands and schema.
 export { createBlub } from './blub.js';
 export { defineMoment } from './sdk/moments.js';
+export { blubFromSeed, blubsFromSeeds } from './seed.js';
+export type { SeedPools, SeededBlub } from './seed.js';
+export { PALETTES, DEFAULT_PALETTE } from './catalog/palettes.js';
+export type { Palette } from './catalog/palettes.js';
 export type { Blub, BlubOptions } from './blub.js';
 export {
   SHAPES,

@@ -20,8 +20,14 @@ for (let i = 0; i < POINTS; i++) {
 }
 
 /**
+ * The pillow's thickness, fixed in body units. The slider changes how far the
+ * body turns, not how deep the pillow is.
+ */
+export const BODY_THICKNESS = 0.6;
+
+/**
  * Nine rings, including the equator, so a zero gaze projects back onto exactly
- * the flat outline. Ring z runs from -depth/2 to +depth/2.
+ * the flat outline. Ring z runs from -BODY_THICKNESS/2 to +BODY_THICKNESS/2.
  */
 const RINGS = 9;
 const RING_U = new Float64Array(RINGS);
@@ -35,7 +41,7 @@ for (let k = 0; k < RINGS; k++) {
 
 /**
  * The body turns more than the eyes: a pointer look only reaches 16 degrees,
- * which barely shows the depth. Yaw and pitch are gained for the body only.
+ * which barely shows the turn. Yaw and pitch are gained for the body only.
  */
 export const BODY_TURN_GAIN = 1.6;
 
@@ -105,10 +111,12 @@ function flips(first: number, second: number): boolean {
 
 /**
  * Turn a flat 64-radius silhouette into its 3D outline at one gaze, orthographic
- * and flat again. `rot` is the silhouette's rest rotation in radians, folded in
- * so the result stays in the frame rasterizeSilhouette expects. With no yaw,
- * pitch or roll the result is the input radii, so switching depth on never pops
- * the shape.
+ * and flat again. `depth` is the turn strength, not the thickness: at
+ * BODY_THICKNESS it turns as far as the gaze allows, and the pillow keeps its
+ * fixed BODY_THICKNESS whatever the slider says. `rot` is the silhouette's rest
+ * rotation in radians, folded in so the result stays in the frame
+ * rasterizeSilhouette expects. With no yaw, pitch or roll the result is the
+ * input radii, so switching the turn on never pops the shape.
  */
 export function turnRadii(
   radii: number[],
@@ -117,8 +125,12 @@ export function turnRadii(
   out: number[] = [],
   rot = 0,
 ): number[] {
-  const yawDeg = gaze.yaw * BODY_TURN_GAIN;
-  const pitchDeg = gaze.pitch * BODY_TURN_GAIN;
+  // Outline change grows with the angle squared, so a linear gain would leave
+  // the low end of the slider dead; the square root keeps it responsive from
+  // the first pixels while still being a full turn at BODY_THICKNESS.
+  const gain = BODY_TURN_GAIN * Math.sqrt(depth / BODY_THICKNESS);
+  const yawDeg = gaze.yaw * gain;
+  const pitchDeg = gaze.pitch * gain;
   // The rest rotation (radians) and roll (degrees) are both turns about the
   // body's own z axis, so they fold into one angle; the sampling bins get the
   // same offset back.
@@ -132,7 +144,7 @@ export function turnRadii(
   const by = up[1];
   const fx = forward[0];
   const fy = forward[1];
-  const half = depth * 0.5;
+  const half = BODY_THICKNESS * 0.5;
   const outline = outlineOf(radii);
 
   for (let k = 0; k < RINGS; k++) {

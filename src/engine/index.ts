@@ -104,8 +104,9 @@ export class BlubEngine {
 
   /**
    * Turn the whole body outline in 3D. `0` (the default) skips the turn entirely
-   * and keeps the flat path byte-identical; a positive value is the pillow's
-   * thickness in body units. Negative or non-finite values mean `0`.
+   * and keeps the flat path byte-identical. A positive value is the turn
+   * strength: `0.6` is the full turn, and the pillow's thickness stays fixed.
+   * Negative or non-finite values mean `0`.
    */
   setDepth(depth: number): void {
     this.depth = Number.isFinite(depth) && depth > 0 ? depth : 0;

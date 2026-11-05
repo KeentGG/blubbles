@@ -2,10 +2,10 @@
 // notification badge. Same paint order and attributes as the live DOM renderer.
 import { RAYON, accessoryClayStops, accessoryPartColor } from '../engine/index.js';
 import { mixHex } from '../math/index.js';
-import { NOTIF_BLUE, PAPER } from '../palette.js';
+import { NOTIF_BLUE, PAPER, clayHighlightScale } from '../palette.js';
 import type { BlubSample, RenderDot } from '../types.js';
 
-export { CREAM, INK, NOTIF_BLUE, PAPER, autoEye } from '../palette.js';
+export { CREAM, INK, NOTIF_BLUE, PAPER, autoEye, autoPaper } from '../palette.js';
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -73,10 +73,11 @@ export function renderSVG(
   );
 
   if (clay) {
+    const lift = clayHighlight * clayHighlightScale(color);
     defs.push(
       `<radialGradient id="${fillId}" gradientUnits="userSpaceOnUse" cx="${r2(clayLight.x * scale)}" cy="${r2(clayLight.y * scale)}" r="${r2(1.55 * scale)}">` +
-        `<stop offset="0%" stop-color="${mixHex(color, '#ffffff', 0.62 * clayHighlight)}"/>` +
-        `<stop offset="32%" stop-color="${mixHex(color, '#ffffff', 0.2 * clayHighlight)}"/>` +
+        `<stop offset="0%" stop-color="${mixHex(color, '#ffffff', 0.62 * lift)}"/>` +
+        `<stop offset="32%" stop-color="${mixHex(color, '#ffffff', 0.2 * lift)}"/>` +
         `<stop offset="72%" stop-color="${color}"/>` +
         `<stop offset="100%" stop-color="${mixHex(color, '#0a0a0c', 0.4 * clayShadow)}"/>` +
         `</radialGradient>`,

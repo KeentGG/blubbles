@@ -3,7 +3,7 @@
 import { normalizeAccessories } from './sdk/accessories.js';
 import type { AccessoryInput } from './sdk/accessories.js';
 import { EXPRESSION_BY_ID, SHAPE_BY_ID, BlubEngine } from './engine/index.js';
-import { autoEye, renderSVG } from './render/svg.js';
+import { autoEye, autoPaper, renderSVG } from './render/svg.js';
 import { colorHex, requireColor, requireFace, requireShape } from './resolve.js';
 import { normalizeClay } from './sdk/clay.js';
 import type { ClayOptions } from './sdk/clay.js';
@@ -25,7 +25,7 @@ export interface RenderBlubSVGOptions {
   accessories?: readonly AccessoryInput[];
   /** Clay intensity: number shorthand or { highlight, shadow, light }. */
   clay?: number | ClayOptions;
-  /** Thickness of the 3D body turn, in body units. Default 0 keeps the flat outline. */
+  /** Turn strength of the 3D body outline. Default 0 keeps the flat outline; 0.6 is the full turn. */
   depth?: number;
   /** One-shot action to pose. Takes precedence over status. */
   action?: Action;
@@ -79,7 +79,9 @@ export function renderBlubSVG(options: RenderBlubSVGOptions = {}): string {
 
   const body = colorHex(color);
   const background = options.background ?? null;
-  const paper = options.paper ?? background ?? autoEye(body);
+  const paper = options.paper ?? background ?? autoPaper(body);
+  // With no paper or backdrop asked for, the eyes contrast with the body.
+  const eye = options.eye ?? (options.paper ?? background ? null : autoEye(body));
   const engine = new BlubEngine(100, state, SHAPE_BY_ID.get(shape)!.radii, EXPRESSION_BY_ID.get(face)!);
   engine.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 1 }, 0);
   engine.setDepth(depth);
@@ -100,7 +102,7 @@ export function renderBlubSVG(options: RenderBlubSVGOptions = {}): string {
     crop: 124,
     scale: 158,
     paper,
-    eye: options.eye ?? null,
+    eye,
     clay: finish === 'clay',
     clayHighlight: clay.highlight,
     clayShadow: clay.shadow,
@@ -110,9 +112,13 @@ export function renderBlubSVG(options: RenderBlubSVGOptions = {}): string {
   });
 }
 
+export { blubFromSeed, blubsFromSeeds } from './seed.js';
+export type { SeedPools, SeededBlub } from './seed.js';
+export { PALETTES, DEFAULT_PALETTE } from './catalog/palettes.js';
+export type { Palette } from './catalog/palettes.js';
 export { BlubEngine, accessoryPartColor } from './engine/index.js';
 export { renderSVG as renderSampleSVG } from './render/svg.js';
-export { autoEye, PAPER, INK, CREAM, NOTIF_BLUE } from './render/svg.js';
+export { autoEye, autoPaper, PAPER, INK, CREAM, NOTIF_BLUE } from './render/svg.js';
 export {
   SHAPES,
   SHAPE_BY_ID,

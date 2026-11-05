@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
 import { BlubEngine, SHAPE_BY_ID, EXPRESSION_BY_ID } from './dist/engine/index.js';
-import { renderSVG, autoEye, INK } from './dist/render/svg.js';
+import { renderSVG, autoEye, autoPaper, INK } from './dist/render/svg.js';
 import { colorHex } from './dist/resolve.js';
 
 export const PHASE = { 6.8: 6.5, 10.2: 2.18, 13.6: 7.18 };
@@ -24,9 +24,10 @@ export function resolveStyle(cfg) {
   if (cfg.background === 'ink') background = INK;
   else if (cfg.background === 'paper') background = '#ffffff';
   else if (typeof cfg.background === 'string' && /^#[0-9a-f]{6}$/i.test(cfg.background)) background = cfg.background;
-  const paper = background ?? autoEye(body);
+  const paper = background ?? autoPaper(body);
+  const eye = background ?? autoEye(body);
   const clay = cfg.finish !== 'flat';
-  return { body, background, paper, clay };
+  return { body, background, paper, eye, clay };
 }
 
 export function makeEngine(cfg) {
@@ -37,6 +38,7 @@ export function makeEngine(cfg) {
     EXPRESSION_BY_ID.get(cfg.face) ?? null,
   );
   b.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 1 }, 0);
+  b.setDepth(Number.isFinite(cfg.depth) ? cfg.depth : 0);
   if (cfg.wear?.length) {
     b.setAccessories(wearColors(cfg), 0, true);
   }
@@ -52,7 +54,9 @@ export function frameSVG(engine, cfg, t, size, uid = 'bot') {
     crop: 124,
     scale: 158,
     paper: st.paper,
+    eye: st.eye,
     clay: st.clay,
+    clayLight: cfg.light ?? undefined,
     uid,
     background: st.background,
   });

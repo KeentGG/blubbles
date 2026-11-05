@@ -66,6 +66,51 @@ try {
   if (/sequence/i.test(bodyText)) fail('the studio shows the word "sequence"');
   ok('one live blub and no "sequence" in the studio copy');
 
+  // Turn slider: default 0.6, 0 flattens the body and says so, and the URL carries it.
+  const depthSlider = page.locator('#depth-slider');
+  const depthNote = page.locator('#turn-note');
+  if ((await depthSlider.inputValue()) !== '0.6') fail('Turn slider did not start at 0.6');
+  if ((await depthNote.textContent()) !== 'How far the whole body turns.') fail('Turn note at 0.6 is wrong');
+  // Freeze an off-centre gaze so the turned and flat silhouettes cannot coincide.
+  const turnStage = await stageBox();
+  await page.mouse.move(turnStage.x + 20, turnStage.y + turnStage.height / 2);
+  await page.waitForTimeout(350);
+  if ((await page.locator('#play-toggle').textContent()) === 'Pause') await page.locator('#play-toggle').click();
+  const bodyPath = () => page.evaluate(
+    () => document.querySelector('#preview svg mask path')?.getAttribute('d') ?? '',
+  );
+  const turnedPath = await bodyPath();
+  await depthSlider.evaluate((node) => {
+    node.value = '0';
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForTimeout(250);
+  if ((await bodyPath()) === turnedPath) fail('Turn 0 did not flatten the body');
+  if ((await depthNote.textContent()) !== 'The body stays flat.') fail('Turn note at 0 is wrong');
+  let turnQuery = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  if (turnQuery.depth !== '0') fail(`Turn 0 was not written to the URL: ${JSON.stringify(turnQuery)}`);
+  await depthSlider.evaluate((node) => {
+    node.value = '0.6';
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForTimeout(250);
+  turnQuery = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+  if ('depth' in turnQuery) fail(`the default Turn should be left out of the URL: ${JSON.stringify(turnQuery)}`);
+  if ((await page.locator('#play-toggle').textContent()) === 'Play') await page.locator('#play-toggle').click();
+  ok('Turn slider turns the stage, reports flat at 0 and saves to the URL');
+
+  // The URL reads the same control, and an invalid value falls back to the default.
+  await page.goto(`http://127.0.0.1:${port}/?depth=0`, { waitUntil: 'load' });
+  await page.waitForSelector('#preview svg:not([data-ssr])');
+  if ((await depthSlider.inputValue()) !== '0') fail('?depth=0 did not reach the slider');
+  if ((await depthNote.textContent()) !== 'The body stays flat.') fail('?depth=0 did not show the flat note');
+  await page.goto(`http://127.0.0.1:${port}/?depth=nope`, { waitUntil: 'load' });
+  await page.waitForSelector('#preview svg:not([data-ssr])');
+  if ((await depthSlider.inputValue()) !== '0.6') fail('an invalid ?depth did not fall back to 0.6');
+  await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+  await page.waitForSelector('#preview svg:not([data-ssr])');
+  ok('?depth is read, and an invalid value falls back to 0.6');
+
   // Every preset completes.
   for (const name of ['newNotification', 'success', 'error', 'greeting', 'thinkingDone']) {
     await page.locator(`[data-moment="${name}"]`).click();
@@ -257,26 +302,41 @@ try {
   if ((await parts()) <= bare) fail('wearing a hat and tie added nothing to the stage');
   await wearPage.locator('[data-wear="bowtie"]').click();
   await wearPage.locator('[data-wear="mustache"]').click();
-  await wearPage.locator('[data-tone-slot="head"] [data-tone="#c8324a"]').click();
-  await wearPage.locator('[data-tone-slot="neck"] [data-tone="#1f6b4a"]').click();
+  const wearTone = async (slot, color) => {
+    const row = wearPage.locator(`[data-tone-slot="${slot}"]`);
+    if (!(await row.evaluate((node) => node.open))) await row.locator('summary').click();
+    await row.locator(`[data-color="${color}"]`).click();
+  };
+  await wearTone('head', 'red');
+  await wearTone('neck', 'green');
   await wearPage.waitForTimeout(400);
   const wearQuery = () => wearPage.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
   let q = await wearQuery();
-  if (q.wear !== 'hat,bowtie,mustache' || q.tones !== 'hat:c8324a,bowtie:1f6b4a') fail(`each wear keeps its colour: ${JSON.stringify(q)}`);
+  if (q.wear !== 'hat,bowtie,mustache' || q.tones !== 'hat:e8483f,bowtie:3ecf8e') fail(`each wear keeps its colour: ${JSON.stringify(q)}`);
   // A shared colour covers the hat and bow tie, but never the mustache.
-  await wearPage.locator('[data-tone-slot="lip"] [data-tone="#6b4226"]').click();
+  await wearTone('lip', 'walnut');
   await wearPage.locator('#wear-unify-input').check();
-  await wearPage.locator('[data-tone-slot="all"] [data-tone="#e0a526"]').click();
+  await wearTone('all', 'amber');
   await wearPage.waitForTimeout(400);
   q = await wearQuery();
-  if (q.tone !== 'e0a526' || q.tones !== 'mustache:6b4226') fail(`shared colour leaves the mustache alone: ${JSON.stringify(q)}`);
+  if (q.tone !== 'f0b429' || q.tones !== 'mustache:5e4030') fail(`shared colour leaves the mustache alone: ${JSON.stringify(q)}`);
   if ((await wearPage.locator('[data-tone-slot]').count()) !== 2) fail('shared colour should show one row plus the mustache');
   await wearPage.waitForTimeout(600);
   await wearPage.screenshot({ path: '/tmp/wear-unified.png' });
   await wearPage.locator('#wear-unify-input').uncheck();
   await wearPage.waitForTimeout(300);
   q = await wearQuery();
-  if (q.tones !== 'hat:e0a526,bowtie:e0a526,mustache:6b4226') fail(`leaving shared keeps the colours: ${JSON.stringify(q)}`);
+  if (q.tones !== 'hat:f0b429,bowtie:f0b429,mustache:5e4030') fail(`leaving shared keeps the colours: ${JSON.stringify(q)}`);
+  // Wear takes any colour the body can: a custom hex, then back to auto.
+  await wearPage.locator('[data-tone-slot="head"] summary').click();
+  await wearPage.locator('[data-tone-slot="head"] .cp-hex').fill('#123456');
+  await wearPage.waitForTimeout(300);
+  q = await wearQuery();
+  if (!q.tones.includes('hat:123456')) fail(`a custom hex dresses the hat: ${JSON.stringify(q)}`);
+  await wearPage.locator('[data-tone-slot="head"] [data-tone="auto"]').click();
+  await wearPage.waitForTimeout(300);
+  q = await wearQuery();
+  if (q.tones.includes('hat:')) fail(`auto clears the hat colour: ${JSON.stringify(q)}`);
   await wearPage.waitForTimeout(600);
   await wearPage.screenshot({ path: '/tmp/wear-1280.png' });
   const wearSpill = await wearPage.evaluate(() => {

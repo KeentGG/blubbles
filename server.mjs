@@ -1,5 +1,5 @@
 import { parseWear, parseConfig, wearColors } from './catalog.mjs';
-import { renderBlubSVG } from './dist/engine-entry.js';
+import { renderBlubSVG, autoEye, autoPaper, INK } from './dist/engine-entry.js';
 // Tiny static server + async export API for Blubbles Studio.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { exportAnimation, FORMATS } from './export.mjs';
-import { shapeId, faceId, colorId } from './dist/resolve.js';
+import { shapeId, faceId, colorId, colorHex } from './dist/resolve.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WORK = path.join(ROOT, '.work', 'jobs');
@@ -80,6 +80,10 @@ function safeConfig(raw) {
   const colorInput = pick(raw.color, 'blue').toLowerCase();
   const color = isHex(colorInput) ? colorInput : colorId(colorInput);
   const finish = raw.finish === 'flat' ? 'flat' : 'clay';
+  // The Studio's turn slider is 0..1; older payloads without it keep the Studio default.
+  const depth = typeof raw.depth === 'number' && Number.isFinite(raw.depth)
+    ? Math.min(1, Math.max(0, raw.depth))
+    : 0.6;
   if (!shape) throw new Error('Unknown shape');
   if (!face) throw new Error('Unknown face');
   if (!color) throw new Error('Unknown colour');
@@ -107,7 +111,9 @@ function safeConfig(raw) {
     if (isHex(raw.tones?.[slot])) tones[slot] = raw.tones[slot];
   }
 
-  return { shape, face, color, finish, wear, unify, tone, tones, format, size, fps, duration, background };
+  const light = Number.isFinite(raw.light?.x) && Number.isFinite(raw.light?.y) ? { x: raw.light.x, y: raw.light.y } : null;
+
+  return { shape, face, color, finish, depth, light, wear, unify, tone, tones, format, size, fps, duration, background };
 }
 
 function filenameFor(cfg) {
@@ -178,7 +184,7 @@ const PAGES = {
   '/sdk': 'sdk.html', '/sdk/': 'sdk.html',
   '/api': 'api.html', '/api/': 'api.html',
 };
-const STATIC = new Set(['/app.js', '/style.css', '/shell.css', '/shell.js', '/themes.css', '/page.js']);
+const STATIC = new Set(['/app.js', '/style.css', '/shell.css', '/shell.js', '/themes.css', '/page.js', '/color-picker.js']);
 
 // `npm run build` writes hashed, minified bundles and a manifest (scripts/build-studio.mjs).
 // With it, pages point at those and everything but the HTML is cached forever.
@@ -222,9 +228,11 @@ const pageCache = new Map();
 function stageSVG(search) {
   try {
     const cfg = parseConfig(search);
+    const eye = autoEye(colorHex(cfg.color)) === INK ? INK : '#f5f6f2';
     return renderBlubSVG({
       shape: cfg.shape, face: cfg.face, color: cfg.color, finish: cfg.finish,
-      accessories: wearColors(cfg), size: 640, paper: '#f5f6f2', eye: '#f5f6f2', uid: 'ssr',
+      depth: cfg.depth,
+      clay: cfg.light ? { light: cfg.light } : undefined, accessories: wearColors(cfg), size: 640, paper: eye === INK ? autoPaper(colorHex(cfg.color)) : eye, eye, uid: 'ssr',
     }).replace('<svg', '<svg data-ssr style="width:100%;height:auto" aria-hidden="true"');
   } catch { return ''; }
 }

@@ -2,7 +2,7 @@
 // Same element structure and paint order as renderSVG in ../render/svg.ts.
 import { RAYON, accessoryClayStops, accessoryPartColor } from '../engine/index.js';
 import { mixHex } from '../math/index.js';
-import { NOTIF_BLUE } from '../palette.js';
+import { NOTIF_BLUE, clayHighlightScale } from '../palette.js';
 import { DEFAULT_CLAY, clayEqual } from '../sdk/clay.js';
 import type { ClaySettings } from '../sdk/clay.js';
 import type { ViewStyle } from './style-transition.js';
@@ -260,8 +260,8 @@ export function createBlubView(
       lastColor = color;
       lastClay = clay;
       const values = [
-        mixHex(color, '#ffffff', 0.62 * clay.highlight),
-        mixHex(color, '#ffffff', 0.2 * clay.highlight),
+        mixHex(color, '#ffffff', 0.62 * clay.highlight * clayHighlightScale(color)),
+        mixHex(color, '#ffffff', 0.2 * clay.highlight * clayHighlightScale(color)),
         color,
         mixHex(color, '#0a0a0c', 0.4 * clay.shadow),
       ];

@@ -33,7 +33,7 @@ export interface BlubModelOptions {
   action?: string;
   /** Ambient motion (wander, blink, drift, breath). Default true. */
   ambient?: boolean;
-  /** 3D outline turn depth in body units. Default 0, which keeps the flat path. */
+  /** Turn strength of the 3D body outline. Default 0 keeps the flat path; 0.6 is the full turn. */
   depth?: number;
 }
 
@@ -42,6 +42,7 @@ export interface BlubModel {
   setFace(name: string, t?: number): void;
   setColor(value: string): void;
   setFinish(value: string): void;
+  setDepth(depth: number): void;
   setAmbient(enabled: boolean): void;
   setAccessories(wear: readonly AccessoryWear[], t?: number, instant?: boolean): void;
   play(name: string, t?: number, opts?: { restart?: boolean }): void;
@@ -112,6 +113,10 @@ export function createBlubModel(opts: BlubModelOptions = {}): BlubModel {
     finish = value === 'flat' ? 'flat' : 'clay';
   }
 
+  function setDepth(value: number): void {
+    engine.setDepth(value);
+  }
+
   function setAmbient(enabled: boolean): void {
     ambient = enabled;
   }
@@ -135,6 +140,7 @@ export function createBlubModel(opts: BlubModelOptions = {}): BlubModel {
     setFace,
     setColor,
     setFinish,
+    setDepth,
     setAmbient,
     setAccessories(next: readonly AccessoryWear[], t = 0, instant = false): void {
       wear = [...next];

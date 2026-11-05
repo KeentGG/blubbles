@@ -53,6 +53,12 @@
       <button type="button" class="btn" id="surprise"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Surprise me<kbd>S</kbd></button>
     </div>
 
+    <div class="seed-row">
+      <label for="seed-input">Seed</label>
+      <input id="seed-input" type="text" spellcheck="false" autocomplete="off" maxlength="64" placeholder="Any ID draws the same blub" />
+      <span class="seed-palette" id="seed-palette" title="Seeds draw from the palette of the colour you last picked">Gumdrop</span>
+    </div>
+
     <div class="tabs" role="tablist" aria-label="Blub parts">
       <button type="button" role="tab" class="tab is-active" id="tab-shape" aria-selected="true" aria-controls="pane-shape" data-pane="shape">Shape</button>
       <button type="button" role="tab" class="tab" id="tab-face" aria-selected="false" aria-controls="pane-face" data-pane="face" tabindex="-1">Face</button>
@@ -69,19 +75,7 @@
     </div>
 
     <div class="pane" id="pane-color" role="tabpanel" aria-labelledby="tab-color" hidden>
-      <div class="swatch-grid" id="swatch-grid"></div>
-      <div class="color-readout">
-        <div class="color-name">
-          <span class="swatch-chip" id="color-chip" aria-hidden="true"></span>
-          <span id="color-label">Blue</span>
-        </div>
-        <div class="custom-color">
-          <label for="hex-input">Hex</label>
-          <input id="hex-input" type="text" inputmode="text" spellcheck="false" maxlength="7" value="#3b93f0" aria-label="Custom hex colour" />
-          <button type="button" class="btn" id="pick-color" aria-label="Pick a custom colour">Pick</button>
-          <input type="color" id="native-color" value="#3b93f0" class="native-color" tabindex="-1" aria-hidden="true" />
-        </div>
-      </div>
+      <div id="body-color"></div>
     </div>
 
     <div class="pane" id="pane-wear" role="tabpanel" aria-labelledby="tab-wear" hidden>
@@ -105,6 +99,14 @@
         <button type="button" class="seg-btn is-on" data-finish="clay">Clay</button>
         <button type="button" class="seg-btn" data-finish="flat">Flat</button>
       </div>
+    </div>
+
+    <div class="turn-row">
+      <div>
+        <label class="label" for="depth-slider">Turn</label>
+        <p class="small-note" id="turn-note">How far the whole body turns.</p>
+      </div>
+      <input type="range" id="depth-slider" min="0" max="1" step="0.05" value="0.6" aria-describedby="turn-note" />
     </div>
 
     <div class="dock" role="group" aria-label="Download">
