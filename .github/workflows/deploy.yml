@@ -48,7 +48,7 @@ jobs:
           context: .
           platforms: linux/amd64
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: ghcr.io/keentgg/blobling:${{ github.sha }}
+          tags: ghcr.io/keentgg/blubbles:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -80,4 +80,4 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf '%s\n' "$PULL_CREDS" | ssh -i ~/.ssh/app-deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=30 -o ConnectionAttempts=3 \
-            "${{ vars.DEPLOY_TARGET }}" "ghcr.io/keentgg/blobling:${GITHUB_SHA}"
+            "${{ vars.DEPLOY_TARGET }}" "ghcr.io/keentgg/blubbles:${GITHUB_SHA}"
