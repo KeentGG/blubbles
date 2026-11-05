@@ -24,6 +24,7 @@ import type {
 import { ambientMotion } from './ambient.js';
 import { bodyPathFor } from './body.js';
 import { eyeClearanceOffsetFor } from './eye-clearance.js';
+import { turnRadii } from '../geometry/turn.js';
 import { faceFrame, sampleArcs, sampleDots, sampleEyes, sampleNotif } from './decorations.js';
 import { blendPose } from './morph.js';
 import type {
@@ -77,6 +78,12 @@ export class BlubEngine {
   private lookPrev: Look = DEFAULT_LOOK;
   private lookAt = -10;
   private lookMorph = BlubEngine.LOOK_MORPH;
+  private depth = 0;
+  private readonly turnBuf: number[] = new Array(64).fill(0);
+  private readonly rigTurnBufs: number[][] = Array.from(
+    { length: 1 + SPRING_TAPS.length },
+    () => new Array(64).fill(0),
+  );
   private worn: { id: AccessoryId; color: string | null; on: number; off: number | null }[] = [];
 
   constructor(
@@ -93,6 +100,15 @@ export class BlubEngine {
 
   get state(): StateId {
     return this.cur;
+  }
+
+  /**
+   * Turn the whole body outline in 3D. `0` (the default) skips the turn entirely
+   * and keeps the flat path byte-identical; a positive value is the pillow's
+   * thickness in body units. Negative or non-finite values mean `0`.
+   */
+  setDepth(depth: number): void {
+    this.depth = Number.isFinite(depth) && depth > 0 ? depth : 0;
   }
 
   setExpression(expression: Expression | null, t = 0): void {
@@ -262,19 +278,27 @@ export class BlubEngine {
     this.worn = next;
   }
 
-  private rigAt(t: number, ambient: boolean): AccessoryRig {
+  private rigAt(t: number, ambient: boolean, turnBuf: number[]): AccessoryRig {
     const pose = this.composedPose(t);
     const motion = ambient ? ambientMotion(t, { wander: pose.eyeAlpha > 0.01 ? 1 : 0 }) : NEUTRAL_MOTION;
     const look = this.lookAtTime(t);
+    const gaze: Gaze = {
+      yaw: lerp(pose.gaze.yaw, look.yaw, look.mix) + motion.dYaw * look.wander - look.spin,
+      pitch: lerp(pose.gaze.pitch, look.pitch, look.mix) + motion.dPitch * look.wander,
+      roll: pose.gaze.roll + motion.dRoll * look.wander,
+    };
+    const sil =
+      this.depth > 0
+        ? {
+            ...pose.sil,
+            radii: turnRadii(pose.sil.radii, gaze, this.depth, turnBuf, pose.sil.rot),
+          }
+        : pose.sil;
     return {
-      sil: { ...pose.sil, sy: pose.sil.sy * motion.breath },
+      sil: { ...sil, sy: sil.sy * motion.breath },
       x: pose.offX + motion.driftX,
       y: pose.offY + motion.driftY,
-      gaze: {
-        yaw: lerp(pose.gaze.yaw, look.yaw, look.mix) + motion.dYaw * look.wander - look.spin,
-        pitch: lerp(pose.gaze.pitch, look.pitch, look.mix) + motion.dPitch * look.wander,
-        roll: pose.gaze.roll + motion.dRoll * look.wander,
-      },
+      gaze,
       brow: Math.max(pose.eyes[0].h, pose.eyes[1].h),
       alpha: pose.bodyAlpha,
     };
@@ -286,11 +310,12 @@ export class BlubEngine {
     eyeBottom: number | null,
     face: FaceFrame | null,
   ): BlubSample['accessories'] {
-    const rig: AccessoryRig = { ...this.rigAt(t, ambient), eyeBottom, face };
+    const rig: AccessoryRig = { ...this.rigAt(t, ambient, this.rigTurnBufs[0]), eyeBottom, face };
     const size = (r: AccessoryRig): number => (r.sil.radii[0] ?? 1) * r.sil.sx;
     const swing: AccessorySwing = { x: 0, y: 0, yaw: 0, pitch: 0, size: 0 };
-    for (const tap of SPRING_TAPS) {
-      const past = this.rigAt(t - tap.delay, ambient);
+    for (let i = 0; i < SPRING_TAPS.length; i++) {
+      const tap = SPRING_TAPS[i];
+      const past = this.rigAt(t - tap.delay, ambient, this.rigTurnBufs[i + 1]);
       swing.x += tap.weight * (rig.sil.cx + rig.x - past.sil.cx - past.x);
       swing.y += tap.weight * (rig.sil.cy + rig.y - past.sil.cy - past.y);
       swing.yaw += tap.weight * (rig.gaze.yaw - past.gaze.yaw);
@@ -357,6 +382,18 @@ export class BlubEngine {
       pitch: lerp(pose.gaze.pitch, look.pitch, look.mix) + motion.dPitch,
       roll: pose.gaze.roll + motion.dRoll,
     };
+    // Turn the whole outline in 3D. Everything downstream reads the turned radii
+    // off the pose, so path, mask, eyes and accessories stay in sync. Depth 0
+    // skips this entirely and keeps the flat frame byte-identical.
+    if (this.depth > 0) {
+      pose = {
+        ...pose,
+        sil: {
+          ...pose.sil,
+          radii: turnRadii(pose.sil.radii, gaze, this.depth, this.turnBuf, pose.sil.rot),
+        },
+      };
+    }
     const blinkPhase = clamp((t - this.blinkAt) / 0.2);
     const blinkClose = blinkPhase < 1 ? Math.abs(2 * blinkPhase - 1) : 1;
     const lid = Math.min(motion.lid, blinkClose);

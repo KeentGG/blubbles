@@ -71,6 +71,11 @@ export interface BlubOptions {
   accessories?: readonly AccessoryInput[];
   /** Clay intensity: number shorthand or { highlight, shadow, light }. */
   clay?: number | ClayOptions;
+  /**
+   * Thickness of the 3D body turn, in body units. Default `0` keeps the flat
+   * outline; `0.6` makes the whole shape turn with the gaze while still rendering flat.
+   */
+  depth?: number;
   /** Eye cut-out colour, or `'auto'` (default) to contrast with the body. */
   eye?: 'auto' | Color;
   /** Paper/body-underfill colour, or `'auto'` (default) to contrast with the body. */
@@ -237,6 +242,10 @@ export function createBlub(target: Element | string, options: BlubOptions = {}):
   if (!finite(size) || size <= 0) {
     throw new TypeError(`size must be a positive number, got ${JSON.stringify(options.size)}.`);
   }
+  const depth = options.depth ?? 0;
+  if (!finite(depth) || depth < 0) {
+    throw new TypeError(`depth must be a finite, non-negative number, got ${JSON.stringify(options.depth)}.`);
+  }
   const clock = options.clock ?? 'auto';
   if (clock !== 'auto' && clock !== 'manual') {
     throw new TypeError(`clock must be "auto" or "manual", got ${JSON.stringify(clock)}.`);
@@ -283,6 +292,7 @@ export function createBlub(target: Element | string, options: BlubOptions = {}):
     eye: initialStyle.eye,
     action: STATUS_STATES[initialStatus],
     ambient: !reducedMotion(),
+    depth,
   });
   if (options.accessories !== undefined) {
     model.setAccessories(normalizeAccessories(options.accessories), 0, true);

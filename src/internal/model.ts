@@ -33,6 +33,8 @@ export interface BlubModelOptions {
   action?: string;
   /** Ambient motion (wander, blink, drift, breath). Default true. */
   ambient?: boolean;
+  /** 3D outline turn depth in body units. Default 0, which keeps the flat path. */
+  depth?: number;
 }
 
 export interface BlubModel {
@@ -84,6 +86,7 @@ export function createBlubModel(opts: BlubModelOptions = {}): BlubModel {
     EXPRESSION_BY_ID.get(face) ?? null,
   );
   engine.setLook({ ...IDLE_LOOK }, 0);
+  engine.setDepth(opts.depth ?? 0);
 
   function setShape(name: string, t = 0): void {
     const id = requireShape(name);

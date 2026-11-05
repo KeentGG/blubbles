@@ -25,6 +25,8 @@ export interface RenderBlubSVGOptions {
   accessories?: readonly AccessoryInput[];
   /** Clay intensity: number shorthand or { highlight, shadow, light }. */
   clay?: number | ClayOptions;
+  /** Thickness of the 3D body turn, in body units. Default 0 keeps the flat outline. */
+  depth?: number;
   /** One-shot action to pose. Takes precedence over status. */
   action?: Action;
   /** Looping status to pose. Default 'idle'. */
@@ -70,12 +72,17 @@ export function renderBlubSVG(options: RenderBlubSVGOptions = {}): string {
   if (!Number.isFinite(size) || size <= 0) {
     throw new TypeError('renderBlubSVG size must be a positive number.');
   }
+  const depth = options.depth ?? 0;
+  if (!Number.isFinite(depth) || depth < 0) {
+    throw new TypeError('renderBlubSVG depth must be a finite, non-negative number.');
+  }
 
   const body = colorHex(color);
   const background = options.background ?? null;
   const paper = options.paper ?? background ?? autoEye(body);
   const engine = new BlubEngine(100, state, SHAPE_BY_ID.get(shape)!.radii, EXPRESSION_BY_ID.get(face)!);
   engine.setLook({ yaw: 0, pitch: 0, mix: 1, spin: 0, wander: 1 }, 0);
+  engine.setDepth(depth);
   if (options.accessories !== undefined) {
     engine.setAccessories(normalizeAccessories(options.accessories), 0, true);
   }
@@ -83,9 +90,10 @@ export function renderBlubSVG(options: RenderBlubSVGOptions = {}): string {
   // Without a uid, ids come from what is drawn: inline SVGs share one id space, so two
   // different blubs must not collide, and two identical ones may share safely.
   const wear = options.accessories === undefined ? [] : normalizeAccessories(options.accessories);
-  const uid =
-    options.uid ??
-    `blub-${hashText(JSON.stringify([shape, face, body, finish, clay, state, time, size, paper, options.eye ?? null, background, wear]))}`;
+  // Depth 0 must keep the old id; only a turned body needs its own id space.
+  const identity = [shape, face, body, finish, clay, state, time, size, paper, options.eye ?? null, background, wear];
+  if (depth > 0) identity.push(depth);
+  const uid = options.uid ?? `blub-${hashText(JSON.stringify(identity))}`;
   return renderSVG(sample, {
     color: body,
     size,

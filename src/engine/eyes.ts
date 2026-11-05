@@ -1,10 +1,9 @@
 // Eye geometry: the sphere basis from yaw/pitch/roll, the rounded-rect cut-out
 // path, and the footprint used by the precomputed gaze-offset tables.
 import { sampleRadiiAt } from '../geometry/silhouette.js';
+import { gazeBasis, rotateVec3 } from '../geometry/turn.js';
 import { r2 } from '../math/index.js';
 import type { EyeShape, Gaze, Silhouette } from '../types.js';
-
-type Vec3 = [number, number, number];
 
 export interface EyeProjection {
   x: number;
@@ -27,30 +26,16 @@ export interface EyeFootprint {
 
 const deg2rad = (degrees: number): number => (degrees * Math.PI) / 180;
 
-function rotateVectors(a: Vec3, b: Vec3, angle: number): [Vec3, Vec3] {
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  return [
-    [a[0] * cos + b[0] * sin, a[1] * cos + b[1] * sin, a[2] * cos + b[2] * sin],
-    [b[0] * cos - a[0] * sin, b[1] * cos - a[1] * sin, b[2] * cos - a[2] * sin],
-  ];
-}
-
 /** Two eye anchors on the sphere, projected to 2D with their surface basis. */
 export function eyeBasis(
   gaze: Gaze,
   scale: number,
   split = 15.46,
 ): [EyeProjection, EyeProjection] {
-  let forward: Vec3 = [0, 0, 1];
-  let right: Vec3 = [1, 0, 0];
-  let up: Vec3 = [0, 1, 0];
-  [forward, right] = rotateVectors(forward, right, deg2rad(gaze.yaw));
-  [up, forward] = rotateVectors(up, forward, deg2rad(gaze.pitch));
-  [right, up] = rotateVectors(right, up, deg2rad(gaze.roll));
+  const [forward, right, up] = gazeBasis(gaze);
 
   const project = (step: number): EyeProjection => {
-    const [direction, side] = rotateVectors(forward, right, deg2rad(split * step));
+    const [direction, side] = rotateVec3(forward, right, deg2rad(split * step));
     return {
       x: direction[0] * scale,
       y: direction[1] * scale,
