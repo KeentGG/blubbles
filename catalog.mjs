@@ -19,7 +19,7 @@ export const DEFAULTS = {
   face: 'neutral',
   color: 'blue',
   finish: 'clay',
-  depth: 0.6,
+  depth: 0.05,
 };
 
 const HEX = /^[0-9a-f]{6}$/i;

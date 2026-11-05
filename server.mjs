@@ -107,7 +107,7 @@ function safeConfig(raw) {
   // The Studio's turn slider is 0..1; older payloads without it keep the Studio default.
   const depth = typeof raw.depth === 'number' && Number.isFinite(raw.depth)
     ? Math.min(1, Math.max(0, raw.depth))
-    : 0.6;
+    : 0.05;
   if (!shape) throw new Error('Unknown shape');
   if (!face) throw new Error('Unknown face');
   if (!color) throw new Error('Unknown colour');

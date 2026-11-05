@@ -66,11 +66,11 @@ try {
   if (/sequence/i.test(bodyText)) fail('the studio shows the word "sequence"');
   ok('one live blub and no "sequence" in the studio copy');
 
-  // Turn slider: default 0.6, 0 flattens the body and says so, and the URL carries it.
+  // Turn slider: default 0.05, 0 flattens the body and says so, and the URL carries it.
   const depthSlider = page.locator('#depth-slider');
   const depthNote = page.locator('#turn-note');
-  if ((await depthSlider.inputValue()) !== '0.6') fail('Turn slider did not start at 0.6');
-  if ((await depthNote.textContent()) !== 'How far the whole body turns.') fail('Turn note at 0.6 is wrong');
+  if ((await depthSlider.inputValue()) !== '0.05') fail('Turn slider did not start at 0.05');
+  if ((await depthNote.textContent()) !== 'How far the whole body turns.') fail('Turn note at 0.05 is wrong');
   // Freeze an off-centre gaze so the turned and flat silhouettes cannot coincide.
   const turnStage = await stageBox();
   await page.mouse.move(turnStage.x + 20, turnStage.y + turnStage.height / 2);
@@ -90,7 +90,7 @@ try {
   let turnQuery = await page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
   if (turnQuery.depth !== '0') fail(`Turn 0 was not written to the URL: ${JSON.stringify(turnQuery)}`);
   await depthSlider.evaluate((node) => {
-    node.value = '0.6';
+    node.value = '0.05';
     node.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await page.waitForTimeout(250);
@@ -106,10 +106,10 @@ try {
   if ((await depthNote.textContent()) !== 'The body stays flat.') fail('?depth=0 did not show the flat note');
   await page.goto(`http://127.0.0.1:${port}/?depth=nope`, { waitUntil: 'load' });
   await page.waitForSelector('#preview svg:not([data-ssr])');
-  if ((await depthSlider.inputValue()) !== '0.6') fail('an invalid ?depth did not fall back to 0.6');
+  if ((await depthSlider.inputValue()) !== '0.05') fail('an invalid ?depth did not fall back to 0.05');
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
   await page.waitForSelector('#preview svg:not([data-ssr])');
-  ok('?depth is read, and an invalid value falls back to 0.6');
+  ok('?depth is read, and an invalid value falls back to 0.05');
 
   // Every preset completes.
   for (const name of ['newNotification', 'success', 'error', 'greeting', 'thinkingDone']) {
