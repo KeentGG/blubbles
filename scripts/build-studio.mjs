@@ -31,12 +31,12 @@ const common = {
 const t0 = Date.now();
 const js = await build({
   ...common,
-  entryPoints: ['app.js', 'shell.js', 'page.js'].map((f) => path.join(ROOT, 'studio', f)),
+  entryPoints: ['app.js', 'shell.js', 'page.js', 'sdk.js'].map((f) => path.join(ROOT, 'studio', f)),
   format: 'esm', splitting: true, target: 'es2022',
 });
 const css = await build({
   ...common,
-  entryPoints: ['shell.css', 'style.css'].map((f) => path.join(ROOT, 'studio', f)),
+  entryPoints: ['shell.css', 'style.css', 'sdk.css'].map((f) => path.join(ROOT, 'studio', f)),
 });
 
 const outputs = { ...js.metafile.outputs, ...css.metafile.outputs };

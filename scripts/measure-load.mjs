@@ -18,7 +18,7 @@ for (const p of paths) {
     const t0 = Date.now();
     await page.goto(base + p, { waitUntil: 'load' });
     const load = Date.now() - t0;
-    const art = p === '/' ? '#preview svg' : '#art svg';
+    const art = p === '/' ? '#preview svg' : p === '/sdk' ? '#blub svg' : '#art svg';
     await page.waitForSelector(art);
     const blub = Date.now() - t0;
     await page.waitForTimeout(300);

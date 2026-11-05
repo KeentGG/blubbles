@@ -184,7 +184,7 @@ const PAGES = {
   '/sdk': 'sdk.html', '/sdk/': 'sdk.html',
   '/api': 'api.html', '/api/': 'api.html',
 };
-const STATIC = new Set(['/app.js', '/style.css', '/shell.css', '/shell.js', '/themes.css', '/page.js', '/color-picker.js']);
+const STATIC = new Set(['/app.js', '/style.css', '/sdk.css', '/shell.css', '/shell.js', '/themes.css', '/page.js', '/sdk.js', '/color-picker.js']);
 
 // `npm run build` writes hashed, minified bundles and a manifest (scripts/build-studio.mjs).
 // With it, pages point at those and everything but the HTML is cached forever.
@@ -198,13 +198,13 @@ function useBuild(html) {
   if (!manifest) return html;
   const preload = new Set();
   // CSS is small (about 5 kB compressed): inline it so first paint needs no extra round trip.
-  html = html.replace(/<link rel="stylesheet" href="\/(shell\.css|style\.css)" \/>/g, (all, name) => {
+  html = html.replace(/<link rel="stylesheet" href="\/(shell\.css|style\.css|sdk\.css)" \/>/g, (all, name) => {
     const entry = manifest[name];
     if (!entry) return all;
     const css = fs.readFileSync(path.join(BUILD, 'assets', path.basename(entry.file)), 'utf8');
     return `<style>${css}</style>`;
   });
-  html = html.replace(/(src|href)="\/(app\.js|shell\.js|page\.js|shell\.css|style\.css)"/g, (all, attr, name) => {
+  html = html.replace(/(src|href)="\/(app\.js|shell\.js|page\.js|sdk\.js|shell\.css|style\.css|sdk\.css)"/g, (all, attr, name) => {
     const entry = manifest[name];
     if (!entry) return all;
     for (const i of entry.imports) preload.add(i);
@@ -317,6 +317,12 @@ const server = http.createServer(async (req, res) => {
       return serveFile(res, path.join(ROOT, 'studio', 'fonts', path.basename(p)), null, 'public, max-age=604800');
     }
     else if (p === '/catalog.mjs') file = path.join(ROOT, p.slice(1));
+    else if (p.startsWith('/sdk/') && p.endsWith('.js')) {
+      // Raw checkout without the studio build: serve the SDK page's own modules.
+      const candidate = path.resolve(ROOT, 'studio', p.slice(1));
+      if (!candidate.startsWith(path.join(ROOT, 'studio', 'sdk') + path.sep)) return sendJSON(res, 404, { error: 'Not found' });
+      file = candidate;
+    }
     else if (p.startsWith('/dist/') && p.endsWith('.js')) {
       const candidate = path.resolve(ROOT, p.slice(1));
       if (!candidate.startsWith(path.join(ROOT, 'dist') + path.sep)) return sendJSON(res, 404, { error: 'Not found' });

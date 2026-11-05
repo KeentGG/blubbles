@@ -30,7 +30,7 @@
     "verify": "node verify.mjs",
     "verify:dom": "node verify-dom.mjs",
     "verify:golden": "node scripts/verify-golden.mjs",
-    "test": "npm run build && npm run test:unit && node verify.mjs && node scripts/verify-golden.mjs && node verify-dom.mjs && node verify-studio.mjs",
+    "test": "npm run build && npm run test:unit && node verify.mjs && node scripts/verify-golden.mjs && node verify-dom.mjs && node verify-studio.mjs && node verify-sdk.mjs && node verify-sdk-act.mjs && node verify-sdk-look.mjs && node verify-sdk-drive.mjs",
     "test:unit": "node --test test/*.test.mjs",
     "bench": "node --expose-gc scripts/bench.mjs",
     "clean": "node scripts/clean-dist.mjs",

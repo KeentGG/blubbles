@@ -2,27 +2,42 @@
 <html lang="en" data-theme="folio">
 <head>
 <!--#head-->
-<title>Blubbles SDK: clay blub avatars for your app</title>
-<meta name="description" content="createBlub mounts a live clay avatar in any element. Zero dependencies." />
+<title>Blubbles SDK: put a blub in your app</title>
+<meta name="description" content="createBlub mounts a live clay avatar in any element. Change an option, watch the blub, copy the code." />
+<link rel="stylesheet" href="/sdk.css" />
 </head>
 <body data-page="sdk">
+<noscript>
+  <div class="noscript sdk-noscript">
+    <p>This page needs JavaScript to draw the blub and the live code. Start with:</p>
+    <pre>npm install blubbles</pre>
+    <pre>import { createBlub } from 'blubbles';
+
+const blub = createBlub('#blub');</pre>
+  </div>
+</noscript>
+<a class="skip" href="#sdk-mount">Skip to controls</a>
 <!--#header-->
 <!--/header-->
-<main class="page frame">
-  <div class="cell page-copy">
-    <h1>Put a blub in your app.</h1>
-    <p class="lede">One function, zero dependencies. It breathes, blinks, follows the cursor and takes commands from your UI, a websocket or an LLM tool call.</p>
-    <div class="snippet"><div class="snippet-head"><span>Terminal</span><button type="button" class="btn copy" data-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div><pre class="code">npm install blubbles</pre></div>
-    <div class="snippet"><div class="snippet-head"><span>JavaScript</span><button type="button" class="btn copy" data-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div><pre class="code">import { createBlub } from 'blubbles';
-
-const blub = createBlub('#avatar', { shape: 'cloud', face: 'happy', color: 'blue' });
-await blub.play('wink');
-blub.status('thinking');</pre></div>
-    <span class="soon">Interactive playground coming next</span>
-  </div>
-  <div class="cell page-art-cell"><div class="page-art" id="art" data-shape="cloud" data-face="happy" data-color="blue"></div></div>
+<main class="sdk frame" id="sdk">
+  <div class="cell sdk-sections" id="sdk-sections"></div>
+  <aside class="cell sdk-stage" aria-label="Live blub">
+    <div class="stage-inner">
+      <div class="stage-blub" id="blub"></div>
+      <div class="stage-meta">
+        <p class="stage-label"><span class="live-dot" aria-hidden="true"></span> Live blub</p>
+        <p class="stage-call mono" id="stage-call">createBlub('#blub')</p>
+        <button type="button" class="dock-section mono" id="dock-section" popovertarget="sdk-jump" aria-haspopup="true" aria-expanded="false" aria-controls="sdk-jump">00 · Start</button>
+      </div>
+      <nav class="sdk-nav" id="sdk-nav" aria-label="Sections"></nav>
+    </div>
+  </aside>
 </main>
+<div class="jump-list" id="sdk-jump" popover aria-label="Sections">
+  <p class="jump-title mono">Sections</p>
+  <nav id="sdk-jump-nav" aria-label="Sections"></nav>
+</div>
 <!--#footer-->
-<script type="module" src="/page.js"></script>
+<script type="module" src="/sdk.js"></script>
 </body>
 </html>
