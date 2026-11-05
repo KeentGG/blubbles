@@ -50,7 +50,7 @@ const LEGACY_COLOR_IDS: Record<string, string> = {
 };
 
 const FALLBACK_COLOUR = '#3b93f0';
-const COLOR_NAMES = Object.keys(COLORS);
+const COLOR_NAMES = COLORS.map((color) => color.id);
 
 export const quote = (value: unknown): string => JSON.stringify(String(value));
 export const list = (values: readonly string[]): string => values.map(quote).join(', ');

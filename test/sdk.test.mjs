@@ -61,6 +61,36 @@ test('set applies any subset and validates with suggestions', () => {
   );
 });
 
+test('unknown colour names list real colour ids, not indexes', () => {
+  const core = make();
+  let message = '';
+  try {
+    core.set({ color: 'black' });
+  } catch (error) {
+    message = error.message;
+  }
+  assert.ok(message, 'black is rejected');
+  assert.match(message, /^Unknown colour "black"\. Use "ink", .* or a #rrggbb hex\.$/);
+  assert.match(message, /"blue"/);
+  assert.doesNotMatch(message, /"0"/);
+});
+
+test('a near-miss colour suggests a real colour', () => {
+  const core = make();
+  assert.throws(
+    () => core.set({ color: 'bleuu' }),
+    /Unknown colour "bleuu"\. Did you mean "blue"\?/,
+  );
+});
+
+test('a valid colour name and hex still resolve', () => {
+  const core = make();
+  core.set({ color: 'ink' });
+  assert.equal(core.state.color, '#0a0a0c');
+  core.set({ color: '#4A90D9' });
+  assert.equal(core.state.color, '#4a90d9');
+});
+
 test('plays queue in order and resolve with their result', async () => {
   const core = make();
   const ended = [];
